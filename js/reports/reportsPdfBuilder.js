@@ -211,18 +211,18 @@ window.ReportsPdfBuilder = (function () {
   function buildVargaChartHtml(vargaKey, chartStyle, planets, ascendant) {
     if (vargaKey === 'D1') {
       return chartStyle === 'south'
-        ? renderSouthIndianChart('D1 (Rasi)', buildD1ChartData(planets))
+        ? renderSouthIndianChart('D1 (Rasi)', buildD1ChartData(planets, ascendant.longitude))
         : renderNorthIndianChart('D1 (Rasi)', buildD1NorthIndian(planets, ascendant.longitude));
     }
     if (vargaKey === 'D9') {
-      const d9 = chartStyle === 'south' ? buildD9ChartData(planets) : buildD9NorthIndian(planets, ascendant.longitude);
+      const d9 = chartStyle === 'south' ? buildD9ChartData(planets, ascendant.longitude) : buildD9NorthIndian(planets, ascendant.longitude);
       return chartStyle === 'south'
         ? renderSouthIndianChart('D9 (Navamsa)', d9.bySign)
         : renderNorthIndianChart('D9 (Navamsa)', d9.byHouse);
     }
     const title = (typeof DIVISIONAL_CHART_NAMES !== 'undefined' && DIVISIONAL_CHART_NAMES[vargaKey]) || vargaKey;
     if (chartStyle === 'south') {
-      const data = buildDivisionalChartData(planets, vargaKey);
+      const data = buildDivisionalChartData(planets, vargaKey, ascendant.longitude);
       return renderSouthIndianChart(title, data.bySign);
     }
     const data = buildDivisionalNorthIndian(planets, ascendant.longitude, vargaKey);
@@ -265,6 +265,35 @@ window.ReportsPdfBuilder = (function () {
     return y;
   }
 
+  // Marks every page of a report that states everything.
+  function stampFullTruth(doc) {
+    const n = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i); doc.setFontSize(9); doc.setFont(undefined, 'bold'); doc.setTextColor(176, 0, 32);
+      doc.text('FULL TRUTH - for the astrologer', 196, 9, { align: 'right' });
+      doc.setTextColor(0, 0, 0); doc.setFont(undefined, 'normal'); doc.setFontSize(10);
+    }
+  }
+  const toneHex = tone => ({ good: window.ReportsEngine.COLOR_GREEN, neutral: window.ReportsEngine.COLOR_YELLOW, bad: window.ReportsEngine.COLOR_RED }[tone]);
+  function addOperationDates(doc, dates, y) {
+    return addTable(doc, ['Date', 'Reading', 'For', 'Against'], dates.map(d => [fmtDate(d.date), coloredCell(d.grade, toneHex(d.grade === 'Favourable' ? 'good' : d.grade === 'Mixed' ? 'neutral' : 'bad')), d.good.join('; ') || '-', d.bad.join('; ') || '-']), y);
+  }
+  // A decision-engine answer, in whichever wording was chosen.
+  function addAnswer(doc, t, y) {
+    const a = t.answer;
+    y = ensureRoom(doc, y, 40);
+    doc.setFont(undefined, 'bold'); doc.text(`${t.label}: ${a.label}`, 14, y); doc.setFont(undefined, 'normal'); y += 5.5;
+    y = addParagraph(doc, a.headline, y);
+    a.lines.forEach(l => { y = addParagraph(doc, l.text, y); });
+    if (a.periods.length) y = addTable(doc, ['Period', `Reading (next ${t.years} years)`], a.periods.map(p => [fmtDate(p.startDate) + ' – ' + fmtDate(p.endDate), coloredCell(p.label, toneHex(p.tone))]), y);
+    if (t.evidence && t.dates && t.dates.length) y = addOperationDates(doc, t.dates, y);
+    a.advice.forEach(x => { y = addParagraph(doc, '• ' + x, y); });
+    if (t.evidence && t.evidence.bad.length) y = addParagraph(doc, 'Against: ' + t.evidence.bad.join('; ') + '.', y);
+    if (t.evidence && t.evidence.good.length) y = addParagraph(doc, 'For: ' + t.evidence.good.join('; ') + '.', y);
+    if (a.note) y = addParagraph(doc, a.note, y);
+    return y + 2;
+  }
+
   // ---------------------------------------------------------------
   // LAYMAN REPORT
   // ---------------------------------------------------------------
@@ -295,10 +324,16 @@ window.ReportsPdfBuilder = (function () {
       content.timelineHighlights.forEach(h => { y = addParagraph(doc, '• ' + h, y); });
     }
 
-    if (content.topics && content.topics.length) {
+    const answers = (content.topics || []).filter(t => t.answer), otherTopics = (content.topics || []).filter(t => !t.answer);
+    if (answers.length) {
+      y = ensureRoom(doc, y, 48);
+      y = addHeading(doc, 'Main Questions', y);
+      answers.forEach(t => { y = addAnswer(doc, t, y); });
+    }
+    if (otherTopics.length) {
       y = ensureRoom(doc, y, 20);
       y = addHeading(doc, 'Topic-by-Topic Snapshot (Timing Windows, Next 5 Years)', y);
-      content.topics.forEach(t => {
+      otherTopics.forEach(t => {
         y = ensureRoom(doc, y, 14);
         doc.setFont(undefined, 'bold');
         doc.text(t.label, 14, y);
@@ -311,6 +346,7 @@ window.ReportsPdfBuilder = (function () {
               const label = (w.strength && w.strength.label) || w.qualification || w.evidenceLabel || '—';
               return [fmtDate(w.startDate) + ' – ' + fmtDate(w.endDate), coloredCell(label, window.ReportsEngine.labelColorHex(label))];
             }), y);
+          if (t.omitted > 0) y = addParagraph(doc, `Strongest ${t.windows.length} periods shown; ${t.omitted} weaker not listed.`, y);
         }
       });
     }
@@ -340,6 +376,7 @@ window.ReportsPdfBuilder = (function () {
       y = addParagraph(doc, d.text, y);
     });
 
+    if (content.fullTruth) stampFullTruth(doc);
     return doc;
   };
 
@@ -438,7 +475,7 @@ window.ReportsPdfBuilder = (function () {
           const { planets, ascendant } = state.chart;
           const sav = content.ashtakavarga.sav;
           const html = content.chartStyle === 'south'
-            ? renderSouthIndianChart('Sarvashtakavarga', buildD1ChartData(planets), sav, null,
+            ? renderSouthIndianChart('Sarvashtakavarga', buildD1ChartData(planets, ascendant.longitude), sav, null,
                 sign => savStrengthClass(sav[SIGNS.indexOf(sign)]), 'bav-score-circle')
             : renderNorthIndianChart('Sarvashtakavarga', buildD1NorthIndian(planets, ascendant.longitude), sav, null,
                 signIndex => savFillColor(sav[signIndex]), BAV_CIRCLE_COLORS);
@@ -462,12 +499,16 @@ window.ReportsPdfBuilder = (function () {
     if (content.topics && content.topics.length) {
       content.topics.forEach(t => {
         doc.addPage(); y = 20;
-        y = addHeading(doc, t.label + ' — Candidate Windows (Next 5 Years)', y);
-        y = addTable(doc, ['Mahadasha', 'Antardasha', 'Pratyantar', 'Start', 'End', 'Evidence'],
+        y = addHeading(doc, t.label + ` — Candidate Windows (Next ${t.years || 5} Years)`, y);
+        if (t.verdict) y = addParagraph(doc, 'Verdict: ' + t.verdict, y);
+        if (t.windows.length) y = addTable(doc, ['Mahadasha', 'Antardasha', 'Pratyantar', 'Start', 'End', 'Evidence'],
           t.windows.map(w => {
             const label = (w.strength && w.strength.label) || w.qualification || '—';
             return [w.mahadasha || '—', w.antardasha || '—', w.pratyantar || '—', fmtDate(w.startDate), fmtDate(w.endDate), coloredCell(label, window.ReportsEngine.labelColorHex(label))];
           }), y);
+        if (t.omitted > 0) y = addParagraph(doc, `Strongest ${t.windows.length} periods shown; ${t.omitted} weaker not listed.`, y);
+        if (t.difficult && t.difficult.length) y = addTable(doc, ['Difficult period', 'Strength'], t.difficult.map(p => [fmtDate(p.startDate) + ' – ' + fmtDate(p.endDate), coloredCell(p.label, toneHex('bad'))]), y);
+        if (t.dates && t.dates.length) y = addOperationDates(doc, t.dates, y);
         if (t.calculationLog && t.calculationLog.length) {
           y = ensureRoom(doc, y, 14);
           doc.setFont(undefined, 'bold'); doc.text('Calculation trace:', 14, y); doc.setFont(undefined, 'normal'); y += 5.5;
@@ -527,6 +568,7 @@ window.ReportsPdfBuilder = (function () {
       y = addParagraph(doc, d.text, y);
     });
 
+    stampFullTruth(doc);
     return doc;
   };
 

@@ -153,3 +153,10 @@ failed to load)") rather than silently, which is the correct behavior for
 this failure mode. The CSV workflow (Start New / Save / Add Native /
 Search & Load) and all 60 tabs were confirmed to render and operate with
 zero console/page errors in this environment.
+
+## Login (December 2026)
+
+- `js/auth/login.js` signs in through Supabase Auth; only the owner's account is admitted. No password is stored in the code.
+- The table has an extra policy, "Owner can manage natives", for that signed-in account.
+- The four older "Public can ..." policies for `anon` are still in place, because the deployed site needs them until the login
+  version is live. Until they are dropped, the login hides the page but does not protect the table.

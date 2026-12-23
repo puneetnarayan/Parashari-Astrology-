@@ -142,16 +142,47 @@ window.ReportsEngine = (function () {
   // Topic finding collection — the ~27 single-event timing modules.
   // Returns { topic, ok, windows, result, reason }.
   // ---------------------------------------------------------------
+  const MAX_REPORT_WINDOWS = 6;
+  // Topics answered by the decision engine, so reports and the "Ask a
+  // Question" tab can never disagree.
+  const DECISION_TOPICS = { marriage: 'marriage', property: 'property', childbirth: 'child', legalMatter: 'court', loanDebtRelief: 'money', healthRecovery: 'illness' };
+  function decisionFinding(topic, eventId, years) {
+    const ui = window.EventDecisionUI, facts = ui && ui.currentFacts ? ui.currentFacts() : {};
+    const problem = !!window.EVENT_DECISION_RULES.problems[eventId];
+    // A court, money or illness verdict belongs in a report only if the client has that problem.
+    if (problem && !(ui && ui.askedAbout(eventId))) return { topic, ok: true, notAsked: true, windows: [], omitted: 0, result: { calculationLog: [] } };
+    const bundle = { chart: state.chart, dasha: state.dasha, shadbala: state.shadbala, ashtakvarga: computeAshtakvarga(state.chart.planets, state.chart.ascendant.longitude) };
+    const opts = { from: new Date(), years: ui ? ui.yearsFor(eventId) : years };
+    const d = window.EventDecision.evaluate(bundle, eventId, facts, opts), st = window.EventDecision.stability(bundle, eventId, facts, opts);
+    const windows = d.windows.slice(0, MAX_REPORT_WINDOWS).sort((a, b) => a.startDate - b.startDate)
+      .map(w => Object.assign({}, w, { pratyantar: w.pratyantars.join(', '), strength: { label: w.grade } }));
+    const basis = d.promise || d.natal || { good: [], bad: [] };
+    return { topic, ok: true, windows, omitted: d.windows.length - windows.length, decision: d, evidence: basis,
+      wording: { full: window.EventDecision.wording(d, 'full', st), client: window.EventDecision.wording(d, 'client', st) },
+      result: { calculationLog: [`Verdict: ${d.label}. ${d.headline}`].concat(basis.bad.map(t => 'Against: ' + t), basis.good.map(t => 'For: ' + t), d.notes) } };
+  }
+  // Questions without a timing module of their own: reported only when asked.
+  NS.collectAskedExtras = function () {
+    if (!state.chart || !window.EventDecision) return [];
+    return ['loss', 'operation'].map(id => decisionFinding({ id, label: window.EVENT_DECISION_RULES.problems[id].label }, id, 5)).filter(f => !f.notAsked);
+  };
+  // Never put in front of a client unprompted.
+  NS.CLIENT_HIDDEN_TOPICS = ['marriageSeparationDivorce'];
+
   NS.collectTopicFindings = function (topicIds, horizonYears) {
     const horizon = horizonYears || 5;
     const topics = NS.getTopics().filter(t => !topicIds || topicIds.includes(t.id));
     const out = [];
     topics.forEach(t => {
+      const eventId = DECISION_TOPICS[t.id];
+      if (eventId && window.EventDecision && state.chart) { out.push(decisionFinding(t, eventId, horizon)); return; }
       const r = safeRefresh(t.global, [horizon]);
       if (!r.ok) { out.push({ topic: t, ok: false, reason: r.reason }); return; }
       const windows = windowsArrayFrom(r.result);
       if (!windows || !windows.length) { out.push({ topic: t, ok: false, reason: 'no candidate windows for this chart' }); return; }
-      out.push({ topic: t, ok: true, windows, result: r.result });
+      // Modules list their strongest periods first: keep the top few, shown in date order.
+      const shown = windows.slice(0, MAX_REPORT_WINDOWS).sort((a, b) => a.startDate - b.startDate);
+      out.push({ topic: t, ok: true, windows: shown, omitted: windows.length - shown.length, result: r.result });
     });
     return out;
   };
@@ -288,7 +319,7 @@ window.ReportsEngine = (function () {
     if (!state.dasha || !state.dasha.length) return null;
     return state.dasha.map(md => ({
       lord: md.lord, startDate: md.startDate, endDate: md.endDate,
-      antardashas: (md.antardashas || []).map(ad => ({ lord: ad.lord, startDate: ad.startDate, endDate: ad.endDate }))
+      antardashas: (md.antardashas || []).map(ad => ({ lord: ad.lord, startDate: ad.startDate < md.startDate ? md.startDate : ad.startDate, endDate: ad.endDate }))
     }));
   };
 

@@ -453,7 +453,7 @@ window.MarriageTiming = (function () {
     const merged = [];
     sorted.forEach(c => {
       const last = merged[merged.length - 1];
-      if (last && last.mahadasha === c.mahadasha && last.antardasha === c.antardasha && c.startDate <= new Date(last.endDate.getTime() + 24 * 60 * 60 * 1000 * 2)) {
+      if (last && last.mahadasha === c.mahadasha && last.antardasha === c.antardasha && sameWindowCharacter(last, c) && c.startDate <= new Date(last.endDate.getTime() + 24 * 60 * 60 * 1000 * 2)) {
         last.endDate = c.endDate;
         last.members.push(c);
         last.convergenceScore = Math.max(last.convergenceScore, c.convergenceScore);

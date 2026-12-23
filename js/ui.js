@@ -88,6 +88,7 @@ function initTabs() {
       if (btn.dataset.tab === 'tabSalaryIncomeTiming' && window.SalaryIncomeTimingUI) window.SalaryIncomeTimingUI.render();
       if (btn.dataset.tab === 'tabLoanDebtReliefTiming' && window.LoanDebtReliefTimingUI) window.LoanDebtReliefTimingUI.render();
       if (btn.dataset.tab === 'tabMuhurtaElectional' && window.MuhurtaElectionalUI) window.MuhurtaElectionalUI.render();
+      if (btn.dataset.tab === 'tabEventDecision' && window.EventDecisionUI) window.EventDecisionUI.render();
       if (btn.dataset.tab === 'tabReports' && window.ReportsUI) window.ReportsUI.render();
     });
   });
@@ -272,11 +273,14 @@ function renderSouthIndianChart(title, bySign, scoresBySign, borderClass, cellCl
   const cells = SOUTH_INDIAN_GRID.map(sign => {
     if (!sign) return '<div class="vedic-chart-cell"></div>';
     const planets = bySign[sign] || [];
-    const planetLines = planets.map(p => `${planetLabel(p.name)} ${chartDegreeFormat(p.longitude)}`).join('<br>');
+    const labels = planets.map(p => `${planetLabel(p.name)} ${chartDegreeFormat(p.longitude)}`);
+    // Five or more in one sign: two columns, small enough to fit the box.
+    const crowded = labels.length > 4 ? ` crowded${Math.max(...labels.map(t => t.length)) > 9 ? ' seconds' : ''}` : '';
+    const planetLines = `<div class="planet-lines${crowded}">${labels.map((t, i) => `<span${planets[i].name === 'As' ? ' class="asc-mark"' : ''}>${t}</span>`).join('')}</div>`;
     const circleClass = scoreCircleClass || 'av-score-circle';
-    const scoreHtml = scoresBySign ? `<br><span class="${circleClass}">${scoresBySign[SIGNS.indexOf(sign)]}</span>` : '';
+    const scoreHtml = scoresBySign ? `<span class="${circleClass}" style="float:right;margin-top:0;">${scoresBySign[SIGNS.indexOf(sign)]}</span>` : '';
     const extraClass = cellClassFn ? ' ' + cellClassFn(sign) : '';
-    return `<div class="vedic-chart-cell${extraClass}"><span class="sign-name">${sign.slice(0, 3)}</span>${planetLines}${scoreHtml}</div>`;
+    return `<div class="vedic-chart-cell${extraClass}">${scoreHtml}<span class="sign-name">${sign.slice(0, 3)}</span>${planetLines}</div>`;
   }).join('');
   return `<div class="chart-block${borderClass ? ' ' + borderClass : ''}"><h3>${title} (South Indian)</h3><div class="vedic-chart-grid">${cells}</div></div>`;
 }
@@ -289,16 +293,18 @@ function renderNorthIndianChart(title, byHouse, scoresBySign, borderClass, fillC
   const polygons = NORTH_INDIAN_HOUSES.map(h => {
     const data = byHouse[h.house];
     const sign = SIGNS[data.signIndex];
-    const planetText = data.planets.map(p => `${planetLabel(p.name)} ${chartDegreeFormat(p.longitude)}`).join(' | ');
+    const labels = data.planets.map(p => `${planetLabel(p.name)} ${chartDegreeFormat(p.longitude)}`);
+    const at = northIndianSlots(h, labels.length, Math.max(36, ...labels.map(t => t.length * 4.2 + 3)), 9.5), [sx, sy] = at.sign;
     const fill = fillColorFn ? fillColorFn(data.signIndex) : 'none';
+    // A score sits beside the sign name, leaving the rows below it for planets.
     const scoreCircle = scoresBySign ? `
-      <circle cx="${h.label[0]}" cy="${h.label[1] + 22}" r="10" fill="${colors.fill}" stroke="${colors.stroke}" stroke-width="1.5" />
-      <text x="${h.label[0]}" y="${h.label[1] + 26}" text-anchor="middle" font-weight="bold" font-size="11" fill="${colors.text}">${scoresBySign[data.signIndex]}</text>
+      <circle cx="${sx + 10}" cy="${sy - 3.5}" r="9" fill="${colors.fill}" stroke="${colors.stroke}" stroke-width="1.5" />
+      <text x="${sx + 10}" y="${sy}" text-anchor="middle" font-weight="bold" fill="${colors.text}">${scoresBySign[data.signIndex]}</text>
     ` : '';
     return `
       <polygon points="${h.points}" fill="${fill}" stroke="#555" stroke-width="1.5" />
-      <text x="${h.label[0]}" y="${h.label[1]}" text-anchor="middle" font-weight="bold">${sign.slice(0, 3)}</text>
-      <text x="${h.label[0]}" y="${h.label[1] + 12}" text-anchor="middle" font-size="8">${planetText}</text>
+      <text x="${scoresBySign ? sx - 11 : sx}" y="${sy}" text-anchor="middle" font-weight="bold">${sign.slice(0, 3)}</text>
+      ${labels.map((t, i) => `<text class="ni-planet" data-house="${h.house}" x="${at.slots[i][0]}" y="${at.slots[i][1]}" text-anchor="middle" style="font-size:${(8 * at.scale).toFixed(1)}px">${t}</text>`).join('')}
       ${scoreCircle}
     `;
   }).join('');
@@ -322,8 +328,8 @@ function renderCharts() {
   const { planets, ascendant } = state.chart;
 
   if (layout === 'south') {
-    const d1BySign = buildD1ChartData(planets);
-    const d9 = buildD9ChartData(planets);
+    const d1BySign = buildD1ChartData(planets, ascendant.longitude);
+    const d9 = buildD9ChartData(planets, ascendant.longitude);
     output.innerHTML = renderSouthIndianChart('D1 (Rasi)', d1BySign) + renderSouthIndianChart('D9 (Navamsa)', d9.bySign);
   } else {
     const d1ByHouse = buildD1NorthIndian(planets, ascendant.longitude);
@@ -389,7 +395,7 @@ function renderAshtakvargaChart(av) {
   const { planets, ascendant } = state.chart;
 
   if (layout === 'south') {
-    const d1BySign = buildD1ChartData(planets);
+    const d1BySign = buildD1ChartData(planets, ascendant.longitude);
     el.innerHTML = renderSouthIndianChart('Sarvashtakavarga', d1BySign, av.sav, null,
       sign => savStrengthClass(av.sav[SIGNS.indexOf(sign)]), 'bav-score-circle');
   } else {
@@ -482,7 +488,7 @@ function renderBavAllCharts(av) {
     const scores = av.bav[name];
     const borderClass = borderClassForIndex(i);
     if (layout === 'south') {
-      const d1BySign = buildD1ChartData(planets);
+      const d1BySign = buildD1ChartData(planets, ascendant.longitude);
       return renderSouthIndianChart(`${name} Bhinnashtakavarga`, d1BySign, scores, borderClass,
         sign => bavStrengthClass(scores[SIGNS.indexOf(sign)]), 'bav-score-circle');
     }
@@ -586,7 +592,12 @@ function renderDashaColumn(containerId, levelLabel, periods, selectedIndex, onRo
   const container = document.getElementById(containerId);
   if (!periods || !periods.length) { container.innerHTML = ''; return; }
   const currentIndex = findCurrentIndex(periods);
+  const birth = state.chart.birthUtc;
   const rows = periods.map((p, i) => {
+    if (p.endDate <= birth) return ''; // finished before birth (first Mahadasha only)
+    const runningAtBirth = p.startDate < birth;
+    const shownStart = runningAtBirth ? birth : p.startDate;
+    const shownYears = runningAtBirth ? (p.endDate - birth) / (365.25 * 24 * 60 * 60 * 1000) : p.years;
     const classes = [];
     if (i === selectedIndex) classes.push('dasha-selected');
     else if (i === currentIndex) classes.push('dasha-current');
@@ -594,9 +605,9 @@ function renderDashaColumn(containerId, levelLabel, periods, selectedIndex, onRo
     return `
       <tr class="${classes.join(' ')}" data-index="${i}">
         <td${clickable}><a href="#" class="dasha-lord-link" data-index="${i}">${p.lord}</a></td>
-        <td>${formatDashaDateTime(p.startDate)}</td>
-        <td>${formatAge(ageAt(state.chart.birthUtc, p.startDate))}</td>
-        <td>${formatDuration(p.years)}</td>
+        <td>${formatDashaDateTime(shownStart)}${runningAtBirth ? ' (running at birth)' : ''}</td>
+        <td>${formatAge(ageAt(birth, shownStart))}</td>
+        <td>${formatDuration(shownYears)}</td>
       </tr>`;
   }).join('');
 
@@ -1846,7 +1857,7 @@ function renderDivisionalTab() {
     const title = DIVISIONAL_CHART_NAMES[vargaKey];
     const borderClass = borderClassForIndex(i);
     if (layout === 'south') {
-      const data = buildDivisionalChartData(planets, vargaKey);
+      const data = buildDivisionalChartData(planets, vargaKey, ascendant.longitude);
       return renderSouthIndianChart(title, data.bySign, null, borderClass);
     }
     const data = buildDivisionalNorthIndian(planets, ascendant.longitude, vargaKey);
@@ -2023,7 +2034,7 @@ function generateChart() {
     const birthTimeZoneInfo = tzMode === 'iana'
       ? { mode: 'iana', zone: document.getElementById('ianaZone').value }
       : { mode: 'offset', offsetMinutes: parseUtcOffsetToMinutes(document.getElementById('utcOffset').value || '0') };
-    state.chart = { planets, ascendant, birthUtc, birthTimeZoneInfo };
+    state.chart = { planets, ascendant, birthUtc, birthTimeZoneInfo, latitude: lat, longitude: lon };
     state.yogas = computeYogas(planets, ascendant);
     state.dasha = computeVimshottariDasha(planets.find(p => p.name === 'Moon').longitude, birthUtc);
     state.dashaSelection = {}; // clears any drill-down selection from a previous chart
@@ -3228,7 +3239,7 @@ function sudarPlanetChipsSvg(planetNames, cx, cy, chipW, chipH, fontSize) {
   return planetNames.map((name, i) => {
     const colors = SUDAR_PLANET_COLORS[name] || { bg: '#999', fg: '#fff' };
     const x = startX + i * (chipW + gap);
-    return `<rect x="${x}" y="${cy - chipH / 2}" width="${chipW}" height="${chipH}" rx="2" fill="${colors.bg}" /><text x="${x + chipW / 2}" y="${cy + fontSize / 2 - 1}" text-anchor="middle" font-size="${fontSize}" fill="${colors.fg}" font-weight="bold">${planetLabel(name)}</text>`;
+    return `<rect x="${x}" y="${cy - chipH / 2}" width="${chipW}" height="${chipH}" rx="2" fill="${colors.bg}" /><text x="${x + chipW / 2}" y="${cy + fontSize / 2 - 1}" text-anchor="middle" style="font-size:${fontSize}px" fill="${colors.fg}" font-weight="bold">${planetLabel(name)}</text>`;
   }).join('');
 }
 
@@ -3239,11 +3250,12 @@ function sudarNorthIndianChartColored(title, byHouse) {
   const polygons = NORTH_INDIAN_HOUSES.map(h => {
     const data = byHouse[h.house];
     const sign = SIGNS[data.signIndex];
-    const planetChips = data.planets.length ? sudarPlanetChipsSvg(data.planets.map(p => p.name), h.label[0], h.label[1] + 14) : '';
+    const at = northIndianSlots(h, data.planets.length, 22, 12), [sx, sy] = at.sign;
+    const planetChips = data.planets.map((p, i) => sudarPlanetChipsSvg([p.name], at.slots[i][0], at.slots[i][1] - 3, 20 * at.scale, 10 * at.scale, 7 * at.scale)).join('');
     return `
       <polygon points="${h.points}" fill="none" stroke="#555" stroke-width="1.5" />
-      <text x="${h.label[0]}" y="${h.label[1]}" text-anchor="middle" font-weight="bold">${sign.slice(0, 3)}</text>
-      <text x="${h.label[0]}" y="${h.label[1] - 12}" text-anchor="middle" font-size="8" fill="#888">${h.house}</text>
+      <text x="${sx - 6}" y="${sy}" text-anchor="middle" font-weight="bold">${sign.slice(0, 3)}</text>
+      <text x="${sx + 10}" y="${sy}" text-anchor="middle" style="font-size:8px" fill="#888">${h.house}</text>
       ${planetChips}
     `;
   }).join('');
@@ -3299,13 +3311,13 @@ function sudarCircularChakraSvg(models) {
 
       const planets = planetsBySign[SIGNS[signIndex]];
       if (planets.length) {
-        const [px, py] = pt((ring.planetOuter + ring.planetInner) / 2, signIndex, 0);
-        svg += planets.length > 1
-          ? planets.map((name, i) => {
-              const [ppx, ppy] = pt((ring.planetOuter + ring.planetInner) / 2, signIndex, (i - (planets.length - 1) / 2) * 8);
-              return sudarPlanetChipsSvg([name], ppx, ppy, 16, 9, 6.5);
-            }).join('')
-          : sudarPlanetChipsSvg(planets, px, py, 18, 10, 7);
+        // Rows across the band, as many side by side as the arc allows, so chips never overlap.
+        const mid = (ring.planetOuter + ring.planetInner) / 2, perRow = Math.max(2, Math.floor(mid * Math.PI / 6 / 17)), rows = Math.ceil(planets.length / perRow);
+        svg += planets.map((name, i) => {
+          const row = Math.floor(i / perRow), inRow = Math.min(perRow, planets.length - row * perRow), r = mid + ((rows - 1) / 2 - row) * 11;
+          const [px, py] = pt(r, signIndex, (i % perRow - (inRow - 1) / 2) * (17 / r) * 180 / Math.PI);
+          return sudarPlanetChipsSvg([name], px, py, 16, 9, 6.5);
+        }).join('');
       }
     }
   });

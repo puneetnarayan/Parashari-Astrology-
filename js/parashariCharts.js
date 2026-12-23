@@ -10,7 +10,7 @@
 const PARASHARI_CHARTS_LOGIC_TEXT = [
   ['D1 / D9 Charts — Logic and Sequence'],
   [''],
-  ['1. Two selectable layouts: SOUTH INDIAN — a fixed 4x4 grid where each of the 12 signs always sits in the same cell; sign positions never rotate, only which house number lands in each sign changes. NORTH INDIAN — a diamond-in-square divided into 12 house-shaped regions in fixed screen positions (house 1 always the top diamond, proceeding clockwise); house positions never rotate, and the sign written inside each house rotates with the Ascendant.'],
+  ['1. Two selectable layouts: SOUTH INDIAN — a fixed 4x4 grid where each of the 12 signs always sits in the same cell; sign positions never rotate, only which house number lands in each sign changes. NORTH INDIAN — a diamond-in-square divided into 12 house-shaped regions in fixed screen positions (house 1 always the top diamond, proceeding anti-clockwise); house positions never rotate, and the sign written inside each house rotates with the Ascendant.'],
   ['2. D1 (Rasi) Chart — WHOLE-SIGN houses: house 1 is the Ascendant\'s own sign, house 2 is the next sign forward, and so on through house 12 — the classical Parashari house convention (distinct from Placidus cuspal houses). South Indian places each planet in its natal sign\'s fixed cell; North Indian places each planet in its natal house\'s fixed position, with the sign label per house derived the same whole-sign way.'],
   ['3. D9 (Navamsa) Chart: each 30° sign divides into 9 equal parts of 3°20\' (a "navamsa"). Which sign a planet\'s navamsa falls in depends on the classical rule: for a movable sign (Aries/Cancer/Libra/Capricorn), navamsa counting starts from that same sign; for a fixed sign (Taurus/Leo/Scorpio/Aquarius), counting starts from the 9th sign from it; for a dual sign (Gemini/Virgo/Sagittarius/Pisces), counting starts from the 5th sign from it. South Indian places each planet directly in its resulting navamsa sign\'s fixed cell. North Indian first derives a "Navamsa Ascendant" (the natal Ascendant\'s own navamsa sign), then places each planet\'s house by counting whole signs forward from that Navamsa Ascendant.'],
   ['4. D9 degree shown: the planet\'s position WITHIN its 3°20\' navamsa part is rescaled proportionally to a full 0-30° span, becoming its degree within the resulting D9 sign — the standard way a divisional chart\'s own internal degree is derived, not the natal D1 degree.'],
@@ -26,20 +26,46 @@ const SOUTH_INDIAN_GRID = [
   'Sagittarius', 'Scorpio', 'Libra', 'Virgo'
 ];
 
+// Houses run ANTI-CLOCKWISE from the top diamond: 2nd at top left, 4th on the
+// left, 7th at the bottom, 10th on the right (tests/chart-layout.test.js).
 const NORTH_INDIAN_HOUSES = [
-  { house: 1, points: '150,0 225,75 150,150 75,75', label: [150, 45] },
-  { house: 2, points: '150,0 300,0 225,75', label: [200, 25] },
-  { house: 3, points: '300,0 300,150 225,75', label: [270, 60] },
-  { house: 4, points: '300,150 225,225 150,150 225,75', label: [250, 150] },
-  { house: 5, points: '300,150 300,300 225,225', label: [270, 240] },
-  { house: 6, points: '300,300 150,300 225,225', label: [200, 275] },
-  { house: 7, points: '150,300 75,225 150,150 225,225', label: [150, 255] },
-  { house: 8, points: '150,300 0,300 75,225', label: [100, 275] },
-  { house: 9, points: '0,300 0,150 75,225', label: [30, 240] },
-  { house: 10, points: '0,150 75,75 150,150 75,225', label: [50, 150] },
-  { house: 11, points: '0,150 0,0 75,75', label: [30, 60] },
-  { house: 12, points: '0,0 150,0 75,75', label: [100, 25] }
+  { house: 1, points: '150,0 75,75 150,150 225,75', shape: 'diamond', center: [150, 75] },
+  { house: 2, points: '150,0 0,0 75,75', shape: 'top', center: [75, 0] },
+  { house: 3, points: '0,0 0,150 75,75', shape: 'left', center: [0, 75] },
+  { house: 4, points: '0,150 75,225 150,150 75,75', shape: 'diamond', center: [75, 150] },
+  { house: 5, points: '0,150 0,300 75,225', shape: 'left', center: [0, 225] },
+  { house: 6, points: '0,300 150,300 75,225', shape: 'bottom', center: [75, 300] },
+  { house: 7, points: '150,300 225,225 150,150 75,225', shape: 'diamond', center: [150, 225] },
+  { house: 8, points: '150,300 300,300 225,225', shape: 'bottom', center: [225, 300] },
+  { house: 9, points: '300,300 300,150 225,225', shape: 'right', center: [300, 225] },
+  { house: 10, points: '300,150 225,75 150,150 225,225', shape: 'diamond', center: [225, 150] },
+  { house: 11, points: '300,150 300,0 225,75', shape: 'right', center: [300, 75] },
+  { house: 12, points: '300,0 150,0 225,75', shape: 'top', center: [225, 0] }
 ];
+
+// Where to write inside a house: the sign name, then one slot per planet,
+// stacked in rows that fit the house shape so text never overlaps or leaves it.
+// itemWidth / rowStep are sizes at scale 1; scale shrinks for crowded houses.
+function northIndianSlots(h, count, itemWidth, rowStep) {
+  const [cx, cy] = h.center;
+  const x = h.shape === 'left' ? 21 : h.shape === 'right' ? 279 : cx;
+  const signY = h.shape === 'top' ? 13 : h.shape === 'bottom' ? 293 : h.shape === 'diamond' ? cy - 30 : cy - 24;
+  const widthAt = y => (h.shape === 'top' ? 150 - 2 * y : h.shape === 'bottom' ? 150 - 2 * (300 - y) : h.shape === 'diamond' ? 150 - 2 * Math.abs(y - cy) : 2 * (75 - Math.abs(y - cy) - 21));
+  const dir = h.shape === 'bottom' ? -1 : 1, limit = h.shape === 'diamond' ? 2 : h.shape === 'top' || h.shape === 'bottom' ? 3 : 1;
+  for (let scale = 1; ; scale -= 0.1) {
+    const w = itemWidth * scale, step = rowStep * scale, rows = [];
+    for (let k = 0, room = 0; k < 14 && room < count; k++) {
+      const y = signY + dir * (14 + k * step), cap = Math.min(limit, Math.floor(Math.min(widthAt(y), widthAt(y - step * 0.7)) / w));
+      if (cap < 1) break;
+      rows.push({ y, n: Math.min(cap, count - room) }); room += rows[rows.length - 1].n;
+    }
+    if (rows.reduce((s, r) => s + r.n, 0) >= count || scale < 0.45) {
+      const slots = [];
+      rows.sort((a, b) => a.y - b.y).forEach(r => { for (let i = 0; i < r.n; i++) slots.push([x + (i - (r.n - 1) / 2) * w, r.y]); });
+      return { sign: [x, signY], slots, scale };
+    }
+  }
+}
 
 // Classical Navamsa (D9) position: which sign it falls in, plus a synthetic
 // 0-360° "D9 longitude" for DMS display within that D9 sign.
@@ -72,9 +98,11 @@ function wholeSignHouseOf(signIndex, ascendantSignIndex) {
 }
 
 // { sign: [{name, longitude}] } for D1, South Indian (position by sign only).
-function buildD1ChartData(planets) {
+// ascendantLongitude adds the Ascendant (As), which marks house 1 in a fixed-sign layout.
+function buildD1ChartData(planets, ascendantLongitude) {
   const bySign = {};
   SIGNS.forEach(s => { bySign[s] = []; });
+  if (typeof ascendantLongitude === 'number') bySign[SIGNS[Math.floor(normalizeDegrees(ascendantLongitude) / 30)]].push({ name: 'As', longitude: ascendantLongitude });
   planets.forEach(p => {
     if (p.sign && bySign[p.sign]) bySign[p.sign].push({ name: p.name, longitude: p.longitude });
   });
@@ -82,10 +110,11 @@ function buildD1ChartData(planets) {
 }
 
 // { sign: [{name, longitude: <synthetic D9 longitude>}] } for D9, South Indian.
-function buildD9ChartData(planets) {
+function buildD9ChartData(planets, ascendantLongitude) {
   const bySign = {};
   SIGNS.forEach(s => { bySign[s] = []; });
   const skipped = [];
+  if (typeof ascendantLongitude === 'number') { const a = navamsaPosition(ascendantLongitude); bySign[a.sign].push({ name: 'As', longitude: a.longitude }); }
   planets.forEach(p => {
     const lon = p.longitude;
     if (typeof lon !== 'number' || isNaN(lon)) { skipped.push(p.name); return; }
@@ -131,7 +160,7 @@ function buildD9NorthIndian(planets, ascendantLongitude) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    PARASHARI_CHARTS_LOGIC_TEXT, SOUTH_INDIAN_GRID, NORTH_INDIAN_HOUSES,
+    PARASHARI_CHARTS_LOGIC_TEXT, SOUTH_INDIAN_GRID, NORTH_INDIAN_HOUSES, northIndianSlots,
     navamsaSign, navamsaPosition, wholeSignHouseOf,
     buildD1ChartData, buildD9ChartData, buildD1NorthIndian, buildD9NorthIndian
   };
