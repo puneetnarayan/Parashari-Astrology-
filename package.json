@@ -4,6 +4,8 @@
   "description": "Offline-first Parashari (classical Vedic) astrology app",
   "private": true,
   "scripts": {
-    "start": "python3 -m http.server 8000"
+    "start": "python3 -m http.server 8000",
+    "bundle": "node tools/build.js",
+    "test": "node --test tests/*.test.js"
   }
 }

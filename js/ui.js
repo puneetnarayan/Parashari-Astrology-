@@ -2600,8 +2600,7 @@ function initSavedNativesCloud() {
   // "Clear Form" also resets cloud-edit state without altering the
   // existing CSV clear-form behavior.
   document.getElementById('snClearFormBtn').addEventListener('click', () => { snEditingSupabaseId = null; snCloudSetStatus(''); });
-  snCheckSupabaseConnection();
-  snCloudSearch();
+  // The cloud list loads after sign-in (js/auth/login.js).
 }
 
 // --- Remedies ---
@@ -3663,7 +3662,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('matchingResetBtn').addEventListener('click', resetMatchingForm);
   applyDefaultMatchingInputs();
   applyDefaultBirthInputs();
-  document.getElementById('generateChartBtn').addEventListener('click', generateChart);
+  // Wait for the precise engine if it is still downloading; if it fails, the fallback is used.
+  document.getElementById('generateChartBtn').addEventListener('click', async () => {
+    if (!window.SWISSEPH_READY && window.SWISSEPH_INIT_PROMISE) { document.getElementById('statusMsg').textContent = 'Loading calculation engine…'; await window.SWISSEPH_INIT_PROMISE; }
+    generateChart();
+  });
   document.getElementById('resetBtn').addEventListener('click', resetForm);
   document.getElementById('chartLayout').addEventListener('change', renderCharts);
   document.getElementById('avChartLayout').addEventListener('change', () => renderAshtakvargaChart(state.ashtakvarga));
