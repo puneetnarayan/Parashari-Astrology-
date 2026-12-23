@@ -211,18 +211,18 @@ window.ReportsPdfBuilder = (function () {
   function buildVargaChartHtml(vargaKey, chartStyle, planets, ascendant) {
     if (vargaKey === 'D1') {
       return chartStyle === 'south'
-        ? renderSouthIndianChart('D1 (Rasi)', buildD1ChartData(planets))
+        ? renderSouthIndianChart('D1 (Rasi)', buildD1ChartData(planets, ascendant.longitude))
         : renderNorthIndianChart('D1 (Rasi)', buildD1NorthIndian(planets, ascendant.longitude));
     }
     if (vargaKey === 'D9') {
-      const d9 = chartStyle === 'south' ? buildD9ChartData(planets) : buildD9NorthIndian(planets, ascendant.longitude);
+      const d9 = chartStyle === 'south' ? buildD9ChartData(planets, ascendant.longitude) : buildD9NorthIndian(planets, ascendant.longitude);
       return chartStyle === 'south'
         ? renderSouthIndianChart('D9 (Navamsa)', d9.bySign)
         : renderNorthIndianChart('D9 (Navamsa)', d9.byHouse);
     }
     const title = (typeof DIVISIONAL_CHART_NAMES !== 'undefined' && DIVISIONAL_CHART_NAMES[vargaKey]) || vargaKey;
     if (chartStyle === 'south') {
-      const data = buildDivisionalChartData(planets, vargaKey);
+      const data = buildDivisionalChartData(planets, vargaKey, ascendant.longitude);
       return renderSouthIndianChart(title, data.bySign);
     }
     const data = buildDivisionalNorthIndian(planets, ascendant.longitude, vargaKey);
@@ -475,7 +475,7 @@ window.ReportsPdfBuilder = (function () {
           const { planets, ascendant } = state.chart;
           const sav = content.ashtakavarga.sav;
           const html = content.chartStyle === 'south'
-            ? renderSouthIndianChart('Sarvashtakavarga', buildD1ChartData(planets), sav, null,
+            ? renderSouthIndianChart('Sarvashtakavarga', buildD1ChartData(planets, ascendant.longitude), sav, null,
                 sign => savStrengthClass(sav[SIGNS.indexOf(sign)]), 'bav-score-circle')
             : renderNorthIndianChart('Sarvashtakavarga', buildD1NorthIndian(planets, ascendant.longitude), sav, null,
                 signIndex => savFillColor(sav[signIndex]), BAV_CIRCLE_COLORS);

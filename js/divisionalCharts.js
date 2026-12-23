@@ -138,10 +138,11 @@ function vargaPosition(longitude, vargaKey) {
 }
 
 // { sign: [{name, longitude: <synthetic DN longitude>}], skipped: [...] } — South Indian data.
-function buildDivisionalChartData(planets, vargaKey) {
+function buildDivisionalChartData(planets, vargaKey, ascendantLongitude) {
   const bySign = {};
   SIGNS.forEach(s => { bySign[s] = []; });
   const skipped = [];
+  if (typeof ascendantLongitude === 'number') { const a = vargaPosition(ascendantLongitude, vargaKey); bySign[a.sign].push({ name: 'As', longitude: a.longitude }); }
   planets.forEach(p => {
     const lon = p.longitude;
     if (typeof lon !== 'number' || isNaN(lon)) { skipped.push(p.name); return; }

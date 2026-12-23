@@ -276,7 +276,7 @@ window.ReportsUI = (function () {
       if (state.chart && typeof renderNorthIndianChart === 'function') {
         const { planets, ascendant } = state.chart;
         d1DiagramHtml = chartStyle === 'south'
-          ? renderSouthIndianChart('D1 (Rasi)', buildD1ChartData(planets))
+          ? renderSouthIndianChart('D1 (Rasi)', buildD1ChartData(planets, ascendant.longitude))
           : renderNorthIndianChart('D1 (Rasi)', buildD1NorthIndian(planets, ascendant.longitude));
       }
     } catch (e) { d1DiagramHtml = null; }
