@@ -1,13 +1,33 @@
 // Drives the real page: chart -> Ask a Question -> each event -> old tabs. Needs playwright.
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert'), { chromium } = require('playwright');
 const root = path.join(__dirname, '..'), out = process.argv[2], TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
+// Stands in for Supabase, so the login form is tested without a real password.
+async function fakeSupabase(p) {
+  const user = id => ({ id, aud: 'authenticated', role: 'authenticated', email: 'x@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' });
+  await p.route('**/*.supabase.co/**', r => { const u = r.request().url(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const send = (status, body) => r.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(body) });
+    if (r.request().method() === 'OPTIONS') return send(200, {}); if (!/auth\/v1\/token/.test(u)) return send(200, []);
+    const pw = JSON.parse(r.request().postData() || '{}').password; if (pw === 'wrong') return send(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), id = pw === 'stranger' ? '00000000-0000-4000-8000-000000000000' : '6b7c07aa-f233-49b8-9cca-d3cd009e5bda', exp = Math.floor(Date.now() / 1000) + 3600;
+    return send(200, { access_token: `${b({ alg: 'HS256', typ: 'JWT' })}.${b({ sub: id, exp })}.c2ln`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user: user(id) }); });
+}
+async function checkLogin(p, out) {
+  const go = async pw => { await p.fill('#loginEmail', 'x@example.com'); await p.fill('#loginPassword', pw); await p.click('#loginBtn'); };
+  assert.ok(await p.isVisible('#loginForm') && !await p.isVisible('.app-shell') && !await p.isVisible('#logoutBtn')); if (out) await p.screenshot({ path: `${out}/login.png` });
+  await go('wrong'); await p.waitForFunction(() => /Wrong email or password/.test(document.getElementById('loginMsg').textContent)); assert.ok(!await p.isVisible('.app-shell'));
+  await go('stranger'); await p.waitForFunction(() => /does not have access/.test(document.getElementById('loginMsg').textContent)); assert.ok(!await p.isVisible('.app-shell'));
+  await go('right'); await p.waitForSelector('.app-shell'); assert.ok(!await p.isVisible('#loginForm'));
+  await p.reload(); await p.waitForSelector('.app-shell'); // stays signed in
+  await Promise.all([p.waitForEvent('load'), p.click('#logoutBtn')]); await p.waitForSelector('#loginForm'); assert.ok(!await p.isVisible('.app-shell'));
+  await go('right'); await p.waitForSelector('.app-shell'); console.log('login ok');
+}
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0]));
     if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(0);
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 1 }), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
-  await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForFunction(() => window.SWISSEPH_READY, null, { timeout: 30000 });
+  await fakeSupabase(p); await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForFunction(() => window.SWISSEPH_READY, null, { timeout: 30000 }); await checkLogin(p, out); await p.waitForFunction(() => window.SWISSEPH_READY, null, { timeout: 30000 });
   
   const chart = async (d, t) => p.evaluate(([d, t]) => { const s = (i, v) => { document.getElementById(i).value = v; };
     s('birthLocalDate', d); s('birthLocalTime', t); s('birthLat', '28.6139'); s('birthLon', '77.2090'); s('timezoneMode', 'offset'); s('utcOffset', '+5:30'); generateChart(); }, [d, t]);
@@ -51,4 +71,4 @@ const root = path.join(__dirname, '..'), out = process.argv[2], TYPES = { '.html
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#tabBtnEventDecision').catch(() => p.evaluate(() => document.getElementById('tabBtnEventDecision').click()));
   if (out) await p.screenshot({ path: `${out}/mobile.png` });
   console.log('tabs opened', n, 'errors', errs.length, errs.slice(0, 5)); await b.close(); srv.close(); process.exitCode = errs.length ? 1 : 0;
-})().catch(e => { console.error(e.message); process.exit(1); });
+})().catch(e => { console.error(e.stack || e.message); process.exit(1); });

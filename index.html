@@ -287,9 +287,29 @@
   .ed-form select, .ed-form input { min-width: 150px; min-height: 36px; }
   .ed-verdict { font-size: 1.5em; font-weight: 700; padding: 4px 12px; border-radius: 6px; display: inline-block; }
   .ed-table-wrap { overflow-x: auto; }
+  /* Login */
+  #loginScreen { display: none; }
+  body.locked > *:not(#loginScreen) { display: none !important; }
+  body.locked #loginScreen { display: flex; justify-content: center; padding-top: 12vh; }
+  #loginForm { width: 100%; max-width: 340px; padding: 20px 24px; box-sizing: border-box; }
+  #loginForm label { display: block; margin: 12px 0; font-size: 0.9em; }
+  #loginForm input { display: block; width: 100%; box-sizing: border-box; min-height: 40px; margin-top: 4px; padding: 6px 8px; font-size: 16px; }
+  #loginBtn { width: 100%; min-height: 40px; font-size: 1em; cursor: pointer; }
+  #loginMsg { min-height: 1.2em; color: #a31a1a; margin-bottom: 0; }
+  #logoutBtn { float: right; min-height: 36px; cursor: pointer; }
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="loginScreen">
+  <form id="loginForm" class="output-box pastel-lavender">
+    <h1>Parashari Astrology</h1>
+    <label>Email<input type="email" id="loginEmail" autocomplete="username" required></label>
+    <label>Password<input type="password" id="loginPassword" autocomplete="current-password" required></label>
+    <button type="submit" id="loginBtn">Sign in</button>
+    <p id="loginMsg" role="alert"></p>
+  </form>
+</div>
+<button type="button" id="logoutBtn">Sign out</button>
 <h1>Parashari Astrology</h1>
 <p id="engineStatusBadge" style="font-size:0.8em;color:#666;">Loading calculation engine...</p>
 
@@ -1047,9 +1067,10 @@
 <script src="js/kakshya/kakshyaEngine.js"></script>
 <script src="js/kakshyaTimeline/timelineLifeAreas.js"></script>
 <script src="js/kakshyaTimeline/timelineEngine.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/vendor/supabase-2.121.0.min.js"></script>
 <script src="js/savedNatives/csvUtil.js"></script>
 <script src="js/savedNatives/supabaseClient.js"></script>
+<script src="js/auth/login.js"></script>
 <script src="js/remedies/remedyData.js"></script>
 <script src="js/remedies/remedyEngine.js"></script>
 <script src="js/knowledgebase/parashariKB.js"></script>
