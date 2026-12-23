@@ -3311,13 +3311,13 @@ function sudarCircularChakraSvg(models) {
 
       const planets = planetsBySign[SIGNS[signIndex]];
       if (planets.length) {
-        const [px, py] = pt((ring.planetOuter + ring.planetInner) / 2, signIndex, 0);
-        svg += planets.length > 1
-          ? planets.map((name, i) => {
-              const [ppx, ppy] = pt((ring.planetOuter + ring.planetInner) / 2, signIndex, (i - (planets.length - 1) / 2) * 8);
-              return sudarPlanetChipsSvg([name], ppx, ppy, 16, 9, 6.5);
-            }).join('')
-          : sudarPlanetChipsSvg(planets, px, py, 18, 10, 7);
+        // Rows across the band, as many side by side as the arc allows, so chips never overlap.
+        const mid = (ring.planetOuter + ring.planetInner) / 2, perRow = Math.max(2, Math.floor(mid * Math.PI / 6 / 17)), rows = Math.ceil(planets.length / perRow);
+        svg += planets.map((name, i) => {
+          const row = Math.floor(i / perRow), inRow = Math.min(perRow, planets.length - row * perRow), r = mid + ((rows - 1) / 2 - row) * 11;
+          const [px, py] = pt(r, signIndex, (i % perRow - (inRow - 1) / 2) * (17 / r) * 180 / Math.PI);
+          return sudarPlanetChipsSvg([name], px, py, 16, 9, 6.5);
+        }).join('');
       }
     }
   });
