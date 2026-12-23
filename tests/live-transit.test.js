@@ -20,8 +20,8 @@ test('every planet is drawn in the house its sign gives', () => {
   Object.assign(app, { chartDegreeFormat: x => x.toFixed(1), planetLabel: n => n });
   const when = new Date(Date.UTC(2026, 11, 23, 12)), chart = app.generateBirthChart(new Date(Date.UTC(1970, 5, 2, 13)), 28.6, 77.2), now = app.liveTransitsAt(when);
   const asc = Math.floor(chart.ascendant.longitude / 30), pos = app.computePlanetLongitudes(when);
-  ['north', 'south'].forEach(layout => {
-    const found = [...app.liveChartSvg(layout, chart, now).matchAll(/class="live-(transit|natal)" data-planet="(\w+)" data-house="(\d+)"/g)];
+  [['north', true], ['south', true], ['north', false], ['south', false]].forEach(([layout, scale]) => {
+    const found = [...app.liveChartSvg(layout, chart, now, { scale }).matchAll(/class="live-(transit|natal)" data-planet="(\w+)" data-house="(\d+)"/g)];
     assert.strictEqual(found.length, 19);
     found.forEach(([, kind, name, house]) => {
       const lon = kind === 'transit' ? pos[name] : name === 'As' ? chart.ascendant.longitude : chart.planets.find(p => p.name === name).longitude;
@@ -47,3 +47,20 @@ test('every planet is drawn in the house its sign gives', () => {
     });
   });
 }));
+test('aspect arrows follow the drishti rules, start faint, and highlight the chosen planet', () => {
+  Object.assign(app, { chartDegreeFormat: x => x.toFixed(1), planetLabel: n => n });
+  const count = { Mars: [4, 7, 8], Jupiter: [5, 7, 9], Saturn: [3, 7, 10] }, when = new Date(Date.UTC(2026, 11, 23, 12));
+  const chart = app.generateBirthChart(new Date(Date.UTC(1970, 5, 2, 13)), 28.6, 77.2), now = app.liveTransitsAt(when);
+  [['north', true], ['south', true], ['north', false], ['south', false]].forEach(([layout, scale]) => {
+    const draw = picked => [...app.liveChartSvg(layout, chart, now, { scale, aspects: true, picked }).matchAll(/<g class="live-aspect( picked)?" data-from="(\w+):(\w+)" data-to-sign="(\d+)" opacity="([\d.]+)">(.*?)<\/g>/g)];
+    const all = draw(null); assert.strictEqual(all.length, 30);
+    [['native', chart.planets], ['now', now]].forEach(([kind, planets]) => planets.forEach(p => {
+      const got = all.filter(a => a[2] === kind && a[3] === p.name).map(a => +a[4]).sort((a, b) => a - b);
+      assert.deepStrictEqual(got, (count[p.name] || [7]).map(n => (Math.floor(p.longitude / 30) + n - 1) % 12).sort((a, b) => a - b), `${kind} ${p.name}`);
+    }));
+    all.forEach(a => { assert.ok(+a[5] < 0.4); assert.strictEqual(a[6].includes('stroke-dasharray'), a[2] === 'now'); });
+    const sat = draw('now:Saturn'), lit = sat.filter(a => a[1]);
+    assert.strictEqual(lit.length, 3); assert.ok(lit.every(a => a[2] === 'now' && a[3] === 'Saturn' && +a[5] === 1)); assert.ok(sat.filter(a => !a[1]).every(a => +a[5] < 0.1));
+  });
+  assert.ok(!app.liveChartSvg('north', chart, now, { scale: true, aspects: false }).includes('live-aspect'));
+});
