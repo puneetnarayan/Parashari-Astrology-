@@ -3670,6 +3670,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('resetBtn').addEventListener('click', resetForm);
   document.getElementById('chartLayout').addEventListener('change', renderCharts);
+  document.getElementById('liveScaleToggle').addEventListener('change', renderLiveTransitChart);
   startLiveTransitChart();
   document.getElementById('avChartLayout').addEventListener('change', () => renderAshtakvargaChart(state.ashtakvarga));
   document.getElementById('divisionalChartLayout').addEventListener('change', renderDivisionalTab);

@@ -393,7 +393,7 @@
 
 <main class="main-content" id="mainContent">
 <div class="controls">
-  <label><input type="checkbox" id="showSecondsToggle"> Show seconds in charts (off = degree-minute only)</label>
+  <label><input type="checkbox" id="showSecondsToggle" checked> Show seconds in charts (off = degree-minute only)</label>
 </div>
 
 <div class="tab-panel active" id="tabMain">
@@ -433,6 +433,7 @@
       <option value="south">South Indian</option>
     </select>
   </label>
+  <label><input type="checkbox" id="liveScaleToggle" checked> Show degree scale in live chart</label>
 </div>
 <div class="vedic-chart-container" id="chartsOutput"></div>
 <div id="liveTransitOutput"></div>
@@ -1039,7 +1040,7 @@
 
 <!-- Built from js/scripts.json by "npm run bundle". To add a script, edit that list and rebuild. -->
 <script defer src="bundle/login.js?v=03f643f95245"></script>
-<script defer src="bundle/app.js?v=9968f13c6598"></script>
+<script defer src="bundle/app.js?v=74b781053ed7"></script>
 <script type="module" src="js/swissephBridge.js"></script>
 <link rel="prefetch" id="pdfTools" as="script" href="bundle/pdf.js?v=2bad727f0b27">
 </body>

@@ -15,7 +15,7 @@ const PARASHARI_CHARTS_LOGIC_TEXT = [
   ['3. D9 (Navamsa) Chart: each 30° sign divides into 9 equal parts of 3°20\' (a "navamsa"). Which sign a planet\'s navamsa falls in depends on the classical rule: for a movable sign (Aries/Cancer/Libra/Capricorn), navamsa counting starts from that same sign; for a fixed sign (Taurus/Leo/Scorpio/Aquarius), counting starts from the 9th sign from it; for a dual sign (Gemini/Virgo/Sagittarius/Pisces), counting starts from the 5th sign from it. South Indian places each planet directly in its resulting navamsa sign\'s fixed cell. North Indian first derives a "Navamsa Ascendant" (the natal Ascendant\'s own navamsa sign), then places each planet\'s house by counting whole signs forward from that Navamsa Ascendant.'],
   ['4. D9 degree shown: the planet\'s position WITHIN its 3°20\' navamsa part is rescaled proportionally to a full 0-30° span, becoming its degree within the resulting D9 sign — the standard way a divisional chart\'s own internal degree is derived, not the natal D1 degree.'],
   ['5. Every planet in every chart cell shows its exact degree-minute-second position (D1: the natal degree within its sign; D9: the rescaled D9-internal degree above), not just a sign/planet abbreviation.'],
-  ['6. Native and current planets (live): one larger chart with whole-sign houses from the native\'s own Ascendant. The native\'s planets are plain coloured text; the planets as they are in the sky at this moment are in the same colours inside a thin grey box. Positions are recalculated every second while the chart is on screen, using the time on your device. R marks a retrograde planet (Rahu and Ketu are always retrograde, so they are not marked).']
+  ['6. Native and current planets (live): one larger chart with whole-sign houses from the native\'s own Ascendant. The native\'s planets are plain coloured text; the planets as they are in the sky at this moment are in the same colours inside a thin grey box. Positions are recalculated every second while the chart is on screen, using the time on your device. With "Show degree scale" ticked, each house carries a 0 to 30 degree line and every planet is marked at its own degree on it; the line follows the order of the signs, so a planet leaving one house at 30 enters the next at 0. R marks a retrograde planet (Rahu and Ketu are always retrograde, so they are not marked).']
 ];
 
 const SOUTH_INDIAN_GRID = [
@@ -49,18 +49,20 @@ function northIndianSlots(h, count, itemWidth, rowStep) {
   const [cx, cy] = h.center;
   const x = h.shape === 'left' ? 21 : h.shape === 'right' ? 279 : cx;
   const signY = h.shape === 'top' ? 13 : h.shape === 'bottom' ? 293 : h.shape === 'diamond' ? cy - 30 : cy - 24;
-  const widthAt = y => (h.shape === 'top' ? 150 - 2 * y : h.shape === 'bottom' ? 150 - 2 * (300 - y) : h.shape === 'diamond' ? 150 - 2 * Math.abs(y - cy) : 2 * (75 - Math.abs(y - cy) - 21));
+  let inset = 21; // side houses: distance of the text's centre from the outer wall
+  const widthAt = y => (h.shape === 'top' ? 150 - 2 * y : h.shape === 'bottom' ? 150 - 2 * (300 - y) : h.shape === 'diamond' ? 150 - 2 * Math.abs(y - cy) : 2 * (75 - Math.abs(y - cy) - inset));
   const dir = h.shape === 'bottom' ? -1 : 1, limit = h.shape === 'diamond' ? 2 : h.shape === 'top' || h.shape === 'bottom' ? 3 : 1;
   for (let scale = 1; ; scale -= 0.1) {
     const w = itemWidth * scale, step = rowStep * scale, rows = [];
+    inset = Math.max(21, w / 2 + 2);
     for (let k = 0, room = 0; k < 14 && room < count; k++) {
       const y = signY + dir * (14 + k * step), cap = Math.min(limit, Math.floor(Math.min(widthAt(y), widthAt(y - step * 0.7)) / w));
       if (cap < 1) break;
       rows.push({ y, n: Math.min(cap, count - room) }); room += rows[rows.length - 1].n;
     }
     if (rows.reduce((s, r) => s + r.n, 0) >= count || scale < 0.45) {
-      const slots = [];
-      rows.sort((a, b) => a.y - b.y).forEach(r => { for (let i = 0; i < r.n; i++) slots.push([x + (i - (r.n - 1) / 2) * w, r.y]); });
+      const slots = [], mid = h.shape === 'left' ? inset : h.shape === 'right' ? 300 - inset : x;
+      rows.sort((a, b) => a.y - b.y).forEach(r => { for (let i = 0; i < r.n; i++) slots.push([mid + (i - (r.n - 1) / 2) * w, r.y]); });
       return { sign: [x, signY], slots, scale };
     }
   }
