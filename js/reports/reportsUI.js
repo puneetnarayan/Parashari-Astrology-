@@ -226,9 +226,10 @@ window.ReportsUI = (function () {
     const topicFindings = E.collectTopicFindings(null, 5); // all topics, layman always evaluates all, next 5 years
     const topics = topicFindings.filter(f => f.ok).map(f => {
       disclaimerResults.push({ label: f.topic.label, result: f.result });
+      if (f.clientSummary) return { label: f.topic.label, summary: f.clientSummary, windows: f.windows, omitted: f.omitted };
       const w = f.windows[0];
       const summary = `This chart shows at least one astrologically notable window related to ${f.topic.label.toLowerCase()} (around ${w.mahadasha || ''}${w.antardasha ? '/' + w.antardasha : ''} Dasha), shown here as a theme to reflect on rather than a guaranteed event.`;
-      return { label: f.topic.label, summary, windows: f.windows };
+      return { label: f.topic.label, summary, windows: f.windows, omitted: f.omitted };
     });
 
     let yogas = [];
@@ -298,7 +299,7 @@ window.ReportsUI = (function () {
     const topicFindings = selectedTopics.length ? E.collectTopicFindings(selectedTopics, 5) : [];
     content.topics = topicFindings.filter(f => f.ok).map(f => {
       disclaimerResults.push({ label: f.topic.label, result: f.result });
-      return { label: f.topic.label, windows: f.windows, calculationLog: f.result.calculationLog };
+      return { label: f.topic.label, windows: f.windows, omitted: f.omitted, verdict: f.decision ? `${f.decision.label}. ${f.decision.headline}` : null, calculationLog: f.result.calculationLog };
     });
 
     if (selectedSynthesis.has('yogaActivation')) {

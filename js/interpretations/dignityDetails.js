@@ -59,7 +59,15 @@ function detailedDignity(planetName, sign, degreeInSign) {
   if (SIGN_LORD[sign] === planetName) {
     return { tier: 'Own Sign', text: `In its own sign (${sign}) — comfortable, stable, and reliably strong.` };
   }
-  return { tier: 'Neutral', text: `Ordinary sign dignity in ${sign} — neither specially strengthened nor weakened by sign placement alone.` };
+  // Tier stays 'Neutral' (many modules key off it); signRelation carries the
+  // finer friend/enemy-sign distinction.
+  const signRelation = typeof signLordRelation === 'function' ? signLordRelation(planetName, sign) : 'Neutral';
+  if (signRelation === 'Friend' || signRelation === 'Enemy') {
+    return { tier: 'Neutral', signRelation, text: signRelation === 'Friend'
+      ? `In a friend's sign (${sign}, ruled by ${SIGN_LORD[sign]}) — mildly supported.`
+      : `In an enemy's sign (${sign}, ruled by ${SIGN_LORD[sign]}) — mildly weakened.` };
+  }
+  return { tier: 'Neutral', signRelation, text: `Ordinary sign dignity in ${sign} — neither specially strengthened nor weakened by sign placement alone.` };
 }
 
 if (typeof module !== 'undefined') {

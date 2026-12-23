@@ -282,6 +282,11 @@
   .bav-score-circle { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #555; background: #fff; font-weight: bold; font-size: 0.85em; color: #333; }
   .vedic-chart-cell .bav-score-circle { width: 18px; height: 18px; font-size: 0.8em; margin-top: 2px; }
   .bav-legend-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 4px; border: 1px solid rgba(0,0,0,0.2); }
+  .ed-form { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 10px 0; }
+  .ed-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+  .ed-form select { min-width: 150px; min-height: 36px; }
+  .ed-verdict { font-size: 1.5em; font-weight: 700; padding: 4px 12px; border-radius: 6px; display: inline-block; }
+  .ed-table-wrap { overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -294,6 +299,7 @@
   <div class="tab-strip" id="tabStrip">
   <button class="tab-button" id="tabBtnSavedNatives" data-tab="tabSavedNatives">Natives</button>
   <button class="tab-button active" id="tabBtnMain" data-tab="tabMain">Chart &amp; Analysis</button>
+  <button class="tab-button" id="tabBtnEventDecision" data-tab="tabEventDecision">Ask a Question</button>
   <button class="tab-button" id="tabBtnCharts" data-tab="tabCharts">Charts</button>
   <button class="tab-button" id="tabBtnAshtakvarga" data-tab="tabAshtakvarga">Ashtakvarga</button>
   <button class="tab-button" id="tabBtnDivisional" data-tab="tabDivisional">Divisional Charts</button>
@@ -808,6 +814,7 @@
 
 <div class="tab-panel" id="tabMarriageTiming">
   <h2>Marriage Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="marriage">Ask a Question</a>.</div>
   <div id="mt-root"></div>
 </div>
 
@@ -837,11 +844,13 @@
 
 <div class="tab-panel" id="tabChildbirthTiming">
   <h2>Childbirth Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="child">Ask a Question</a>.</div>
   <div id="cb-root"></div>
 </div>
 
 <div class="tab-panel" id="tabPropertyTiming">
   <h2>Property Purchase Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="property">Ask a Question</a>.</div>
   <div id="pp-root"></div>
 </div>
 
@@ -981,6 +990,11 @@
 </div>
 
 <div class="tab-panel" id="tabMuhurtaElectional"></div>
+
+<div class="tab-panel" id="tabEventDecision">
+  <h2>Ask a Question</h2>
+  <div id="ed-root"></div>
+</div>
 
 <div class="tab-panel" id="tabReports">
   <h2>Reports</h2>
@@ -1154,6 +1168,9 @@
 <script src="js/vendor/jspdf/jspdf.umd.min.js"></script>
 <script src="js/vendor/jspdf/jspdf.plugin.autotable.min.js"></script>
 <script src="js/vendor/html2canvas/html2canvas.min.js"></script>
+<script src="js/eventDecision/eventDecisionRules.js"></script>
+<script src="js/eventDecision/eventDecisionEngine.js"></script>
+<script src="js/eventDecision/eventDecisionUI.js"></script>
 <script src="js/reports/reportsEngine.js"></script>
 <script src="js/reports/reportsPdfBuilder.js"></script>
 <script src="js/reports/reportsUI.js"></script>

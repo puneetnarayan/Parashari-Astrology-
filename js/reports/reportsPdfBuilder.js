@@ -311,6 +311,7 @@ window.ReportsPdfBuilder = (function () {
               const label = (w.strength && w.strength.label) || w.qualification || w.evidenceLabel || '—';
               return [fmtDate(w.startDate) + ' – ' + fmtDate(w.endDate), coloredCell(label, window.ReportsEngine.labelColorHex(label))];
             }), y);
+          if (t.omitted > 0) y = addParagraph(doc, `Strongest ${t.windows.length} periods shown; ${t.omitted} weaker not listed.`, y);
         }
       });
     }
@@ -463,11 +464,13 @@ window.ReportsPdfBuilder = (function () {
       content.topics.forEach(t => {
         doc.addPage(); y = 20;
         y = addHeading(doc, t.label + ' — Candidate Windows (Next 5 Years)', y);
-        y = addTable(doc, ['Mahadasha', 'Antardasha', 'Pratyantar', 'Start', 'End', 'Evidence'],
+        if (t.verdict) y = addParagraph(doc, 'Verdict: ' + t.verdict, y);
+        if (t.windows.length) y = addTable(doc, ['Mahadasha', 'Antardasha', 'Pratyantar', 'Start', 'End', 'Evidence'],
           t.windows.map(w => {
             const label = (w.strength && w.strength.label) || w.qualification || '—';
             return [w.mahadasha || '—', w.antardasha || '—', w.pratyantar || '—', fmtDate(w.startDate), fmtDate(w.endDate), coloredCell(label, window.ReportsEngine.labelColorHex(label))];
           }), y);
+        if (t.omitted > 0) y = addParagraph(doc, `Strongest ${t.windows.length} periods shown; ${t.omitted} weaker not listed.`, y);
         if (t.calculationLog && t.calculationLog.length) {
           y = ensureRoom(doc, y, 14);
           doc.setFont(undefined, 'bold'); doc.text('Calculation trace:', 14, y); doc.setFont(undefined, 'normal'); y += 5.5;

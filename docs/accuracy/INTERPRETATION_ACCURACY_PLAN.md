@@ -1,5 +1,19 @@
 # Interpretation accuracy: audit and plan
 
+## Status
+
+Phases 1 and 2 are done (sections 2 to 4 below describe the app *before* that work).
+
+- **Calculation:** 10 charts checked against PyJHora (follows Jagannatha Hora). Planets within 0.02 degrees, all D4/D7/D9
+  signs and all antardasha lords match, dates within 1 day given the same year length. Date conventions: this app uses a fixed 365.25-day year;
+  programs using true solar years differ by a few days. Rahu/Ketu are the mean node.
+- **Decision engine** (`js/eventDecision/`, "Ask a Question" tab): marriage, property, child. On 300 random charts over 10
+  years, windows cover about 8% of the period; 17% to 26% get "Unlikely" or "Not indicated" and another 13% to 15% "Not in this period".
+- **Reports** use the same verdicts for these three topics.
+- **Not done:** the partner's chart is not used for child questions. Old engines for other events are still unselective.
+- **Tests:** `node --test tests/*.test.js`, `node tests/browser-check.js`, `node tests/ui-check.js`.
+- The promise cut-offs are set to plausible refusal rates on random charts. That is not evidence of accuracy; section 5 is.
+
 ## 1. What was tested
 
 The live code was run in a browser on 80 random birth charts (adults aged 22 to 50), with a
@@ -74,9 +88,9 @@ House numbers are from the Lagna, repeated from the Moon. Starting rules, to be 
 
 | Question | Must be present | Supports | Works against | Varga | Client facts needed |
 |---|---|---|---|---|---|
-| Marriage | 7th, 7th lord, Venus (Jupiter also for women) | 2, 11 | 1, 6, 10, 12; Saturn on 7th = delay | D9 | Age, status, earlier marriage |
-| House purchase | 4th, 4th lord, Mars | 2, 11; 8, 12 for loan or outflow | 3 (12th from 4th) | D4 | Budget or loan, buy or build |
-| Child | 5th, 5th lord, Jupiter | 2, 9, 11 | 1, 4, 10; afflicted 5th | D7 of both partners | Partner's chart, age, treatment |
+| Marriage | 7th, 7th lord, Venus (Jupiter also for women) | 2, 11 | 6, 8, 12; Saturn on 7th = delay | D9 | Age, status, earlier marriage |
+| House purchase | 4th, 4th lord, Mars | 2, 11; 6 for a loan | 3 (12th from 4th), 8 | D4 | Budget or loan, buy or build |
+| Child | 5th, 5th lord, Jupiter | 2, 9, 11 | 4 (12th from 5th), 6, 8, 12; afflicted 5th | D7 of both partners | Partner's chart, age, treatment |
 | Court case | 6th and 11th stronger than 7th and 12th = win; reverse = loss | 9 (judge), 10 (order) | 8, 12; stronger 7th lord (opponent) | D1, D6 optional | Plaintiff or defendant, filing date, next hearing |
 | Poverty ending | 2nd, 11th and their lords | 5, 9, 10 | 6, 8, 12 linked to 2 or 11 | D2, D10 | Income, debts, when it began |
 | Monetary loss | 8th or 12th linked to 2nd or 11th | 6 | Strong 2nd and 11th lords | D2 | Type of loss, amount at risk |

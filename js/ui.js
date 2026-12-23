@@ -88,6 +88,7 @@ function initTabs() {
       if (btn.dataset.tab === 'tabSalaryIncomeTiming' && window.SalaryIncomeTimingUI) window.SalaryIncomeTimingUI.render();
       if (btn.dataset.tab === 'tabLoanDebtReliefTiming' && window.LoanDebtReliefTimingUI) window.LoanDebtReliefTimingUI.render();
       if (btn.dataset.tab === 'tabMuhurtaElectional' && window.MuhurtaElectionalUI) window.MuhurtaElectionalUI.render();
+      if (btn.dataset.tab === 'tabEventDecision' && window.EventDecisionUI) window.EventDecisionUI.render();
       if (btn.dataset.tab === 'tabReports' && window.ReportsUI) window.ReportsUI.render();
     });
   });
@@ -586,7 +587,12 @@ function renderDashaColumn(containerId, levelLabel, periods, selectedIndex, onRo
   const container = document.getElementById(containerId);
   if (!periods || !periods.length) { container.innerHTML = ''; return; }
   const currentIndex = findCurrentIndex(periods);
+  const birth = state.chart.birthUtc;
   const rows = periods.map((p, i) => {
+    if (p.endDate <= birth) return ''; // finished before birth (first Mahadasha only)
+    const runningAtBirth = p.startDate < birth;
+    const shownStart = runningAtBirth ? birth : p.startDate;
+    const shownYears = runningAtBirth ? (p.endDate - birth) / (365.25 * 24 * 60 * 60 * 1000) : p.years;
     const classes = [];
     if (i === selectedIndex) classes.push('dasha-selected');
     else if (i === currentIndex) classes.push('dasha-current');
@@ -594,9 +600,9 @@ function renderDashaColumn(containerId, levelLabel, periods, selectedIndex, onRo
     return `
       <tr class="${classes.join(' ')}" data-index="${i}">
         <td${clickable}><a href="#" class="dasha-lord-link" data-index="${i}">${p.lord}</a></td>
-        <td>${formatDashaDateTime(p.startDate)}</td>
-        <td>${formatAge(ageAt(state.chart.birthUtc, p.startDate))}</td>
-        <td>${formatDuration(p.years)}</td>
+        <td>${formatDashaDateTime(shownStart)}${runningAtBirth ? ' (running at birth)' : ''}</td>
+        <td>${formatAge(ageAt(birth, shownStart))}</td>
+        <td>${formatDuration(shownYears)}</td>
       </tr>`;
   }).join('');
 
@@ -2023,7 +2029,7 @@ function generateChart() {
     const birthTimeZoneInfo = tzMode === 'iana'
       ? { mode: 'iana', zone: document.getElementById('ianaZone').value }
       : { mode: 'offset', offsetMinutes: parseUtcOffsetToMinutes(document.getElementById('utcOffset').value || '0') };
-    state.chart = { planets, ascendant, birthUtc, birthTimeZoneInfo };
+    state.chart = { planets, ascendant, birthUtc, birthTimeZoneInfo, latitude: lat, longitude: lon };
     state.yogas = computeYogas(planets, ascendant);
     state.dasha = computeVimshottariDasha(planets.find(p => p.name === 'Moon').longitude, birthUtc);
     state.dashaSelection = {}; // clears any drill-down selection from a previous chart

@@ -246,7 +246,7 @@ window.MajorExpenditureTiming = (function () {
   function mergeAdjacent(candidates) {
     const sorted = [...candidates].sort((a, b) => a.startDate - b.startDate); const merged = [];
     sorted.forEach(c => { const last = merged[merged.length - 1];
-      if (last && last.mahadasha === c.mahadasha && last.antardasha === c.antardasha && c.startDate <= new Date(last.endDate.getTime() + 2 * 24 * 60 * 60 * 1000)) { last.endDate = c.endDate; last.members.push(c); }
+      if (last && last.mahadasha === c.mahadasha && last.antardasha === c.antardasha && sameWindowCharacter(last, c) && c.startDate <= new Date(last.endDate.getTime() + 2 * 24 * 60 * 60 * 1000)) { last.endDate = c.endDate; last.members.push(c); }
       else merged.push(Object.assign({}, c, { members: [c] })); });
     return merged;
   }

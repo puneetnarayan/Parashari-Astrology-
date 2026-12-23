@@ -346,7 +346,7 @@ window.SpiritualTurningPointTiming = (function () {
     const merged = [];
     sorted.forEach(c => {
       const last = merged[merged.length - 1];
-      if (last && last.mahadasha === c.mahadasha && last.antardasha === c.antardasha && c.startDate <= new Date(last.endDate.getTime() + 2 * 24 * 60 * 60 * 1000)) {
+      if (last && last.mahadasha === c.mahadasha && last.antardasha === c.antardasha && sameWindowCharacter(last, c) && c.startDate <= new Date(last.endDate.getTime() + 2 * 24 * 60 * 60 * 1000)) {
         last.endDate = c.endDate; last.members.push(c);
       } else merged.push(Object.assign({}, c, { members: [c] }));
     });
