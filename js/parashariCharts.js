@@ -15,8 +15,7 @@ const PARASHARI_CHARTS_LOGIC_TEXT = [
   ['3. D9 (Navamsa) Chart: each 30° sign divides into 9 equal parts of 3°20\' (a "navamsa"). Which sign a planet\'s navamsa falls in depends on the classical rule: for a movable sign (Aries/Cancer/Libra/Capricorn), navamsa counting starts from that same sign; for a fixed sign (Taurus/Leo/Scorpio/Aquarius), counting starts from the 9th sign from it; for a dual sign (Gemini/Virgo/Sagittarius/Pisces), counting starts from the 5th sign from it. South Indian places each planet directly in its resulting navamsa sign\'s fixed cell. North Indian first derives a "Navamsa Ascendant" (the natal Ascendant\'s own navamsa sign), then places each planet\'s house by counting whole signs forward from that Navamsa Ascendant.'],
   ['4. D9 degree shown: the planet\'s position WITHIN its 3°20\' navamsa part is rescaled proportionally to a full 0-30° span, becoming its degree within the resulting D9 sign — the standard way a divisional chart\'s own internal degree is derived, not the natal D1 degree.'],
   ['5. Every planet in every chart cell shows its exact degree-minute-second position (D1: the natal degree within its sign; D9: the rescaled D9-internal degree above), not just a sign/planet abbreviation.'],
-  [''],
-  ['Caveat: this app displays only D1 and D9 in v1 — further divisional charts (D10, D7, D12, etc.) and additional analysis tabs (yogas, bhava bala, dasha, transits) are left for follow-up requests.']
+  ['6. Native and current planets (live): one larger chart with whole-sign houses from the native\'s own Ascendant. The native\'s planets are plain coloured text; the planets as they are in the sky at this moment are in the same colours inside a thin grey box. Positions are recalculated every second while the chart is on screen, using the time on your device. R marks a retrograde planet (Rahu and Ketu are always retrograde, so they are not marked).']
 ];
 
 const SOUTH_INDIAN_GRID = [

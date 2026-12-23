@@ -320,6 +320,7 @@ function renderNorthIndianChart(title, byHouse, scoresBySign, borderClass, fillC
 function renderCharts() {
   const output = document.getElementById('chartsOutput');
   output.innerHTML = '';
+  renderLiveTransitChart();
   if (!state.chart) {
     output.innerHTML = '<p>Generate a chart on the "Chart &amp; Analysis" tab first.</p>';
     return;
@@ -3669,6 +3670,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('resetBtn').addEventListener('click', resetForm);
   document.getElementById('chartLayout').addEventListener('change', renderCharts);
+  startLiveTransitChart();
   document.getElementById('avChartLayout').addEventListener('change', () => renderAshtakvargaChart(state.ashtakvarga));
   document.getElementById('divisionalChartLayout').addEventListener('change', renderDivisionalTab);
   document.getElementById('bavAllChartLayout').addEventListener('change', () => renderBavAllCharts(state.ashtakvarga));

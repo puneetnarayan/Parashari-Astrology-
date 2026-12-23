@@ -171,6 +171,7 @@
   "js/reports/reportsEngine.js",
   "js/reports/reportsPdfBuilder.js",
   "js/reports/reportsUI.js",
+  "js/liveTransit/liveTransit.js",
   "js/ui.js"
  ],
  "pdf": [
