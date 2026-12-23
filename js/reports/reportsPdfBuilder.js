@@ -12,6 +12,16 @@
 window.ReportsPdfBuilder = (function () {
   const NS = {};
 
+  // The PDF libraries are large, so they load on first use rather than with the page.
+  let loading = null;
+  NS.load = function () {
+    if (window.jspdf && window.html2canvas) return Promise.resolve();
+    return loading || (loading = new Promise((done, fail) => {
+      const s = document.createElement('script'); s.src = document.getElementById('pdfTools').href; s.onload = done;
+      s.onerror = () => { loading = null; s.remove(); fail(new Error('the PDF tools did not download. Check your connection and try again.')); };
+      document.head.appendChild(s);
+    }));
+  };
   function getJsPDF() {
     return window.jspdf && window.jspdf.jsPDF ? window.jspdf.jsPDF : null;
   }

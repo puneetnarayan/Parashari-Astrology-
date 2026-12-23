@@ -188,6 +188,7 @@ window.ReportsUI = (function () {
       try {
         statusMsg = 'Generating…';
         UI.render();
+        await window.ReportsPdfBuilder.load();
         if (reportType === 'layman') await generateLayman();
         else await generateResearcher();
         statusMsg = 'PDF generated and downloaded.';

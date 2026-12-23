@@ -8,12 +8,17 @@
   const auth = () => window.ParashariSupabase && window.ParashariSupabase.client && window.ParashariSupabase.client.auth;
   const say = text => { $('loginMsg').textContent = text; };
 
-  function open() {
-    document.body.classList.remove('locked');
-    if (typeof snCheckSupabaseConnection === 'function') { snCheckSupabaseConnection(); snCloudSearch(); }
+  // This file runs before the rest of the app has downloaded, so sign-in is usable at once.
+  const appReady = new Promise(done => document.addEventListener('DOMContentLoaded', () => setTimeout(done)));
+
+  async function open() {
+    say('Loading…'); await appReady;
+    if (typeof snCloudSearch !== 'function') { say('The app did not load. Reload the page.'); return; }
+    say(''); document.body.classList.remove('locked');
+    snCheckSupabaseConnection(); snCloudSearch();
   }
   async function admit(user) {
-    if (user && user.id === OWNER_ID) { open(); return true; }
+    if (user && user.id === OWNER_ID) { await open(); return true; }
     if (user) { await auth().signOut({ scope: 'local' }); say('This account does not have access to this app.'); }
     return false;
   }
@@ -26,7 +31,7 @@
         const { data, error } = await auth().signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginPassword').value });
         $('loginPassword').value = '';
         if (error) say(error.status === 400 ? 'Wrong email or password.' : 'Could not sign in. Check your internet connection and try again.');
-        else if (await admit(data.user)) say('');
+        else await admit(data.user);
       } catch (err) { say('Could not sign in. Check your internet connection and try again.'); }
       btn.disabled = false;
     });
@@ -36,5 +41,5 @@
     const { data } = await auth().getSession();
     if (!(data.session && await admit(data.session.user))) $('loginEmail').focus();
   }
-  document.addEventListener('DOMContentLoaded', start);
+  start();
 })();
