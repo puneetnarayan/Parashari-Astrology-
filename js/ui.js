@@ -327,16 +327,16 @@ function renderCharts() {
   }
   const layout = document.getElementById('chartLayout').value;
   const { planets, ascendant } = state.chart;
+  const d1Block = style => `<div class="chart-block d1-large"><h3>D1 (Rasi) (${style} Indian)</h3><div id="d1AspectChart"></div></div>`; // drawn by js/liveTransit
 
   if (layout === 'south') {
-    const d1BySign = buildD1ChartData(planets, ascendant.longitude);
     const d9 = buildD9ChartData(planets, ascendant.longitude);
-    output.innerHTML = renderSouthIndianChart('D1 (Rasi)', d1BySign) + renderSouthIndianChart('D9 (Navamsa)', d9.bySign);
+    output.innerHTML = d1Block('South') + renderSouthIndianChart('D9 (Navamsa)', d9.bySign);
   } else {
-    const d1ByHouse = buildD1NorthIndian(planets, ascendant.longitude);
     const d9 = buildD9NorthIndian(planets, ascendant.longitude);
-    output.innerHTML = renderNorthIndianChart('D1 (Rasi)', d1ByHouse) + renderNorthIndianChart('D9 (Navamsa)', d9.byHouse);
+    output.innerHTML = d1Block('North') + renderNorthIndianChart('D9 (Navamsa)', d9.byHouse);
   }
+  renderD1AspectChart();
 }
 
 // House number (1-12 from Ascendant) for a given zodiac sign index.
