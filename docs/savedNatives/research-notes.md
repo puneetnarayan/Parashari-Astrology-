@@ -43,7 +43,7 @@ new cloud row or updates the one currently being edited.
   `created_at`, `updated_at` (`timestamptz`, auto on insert; `updated_at`
   is NOT auto-updated by a trigger, so the client sets it explicitly on
   every UPDATE).
-- RLS: enabled, with explicit "fully open" policies for the `anon` role
+- RLS (original setup, since closed; see the login section): enabled, with explicit "fully open" policies for the `anon` role
   (SELECT/INSERT/UPDATE/DELETE all allowed). This was an explicit, informed
   decision by the project owner, made necessary by the fact that this app
   has no authentication/login system of any kind — there is no user
@@ -158,5 +158,6 @@ zero console/page errors in this environment.
 
 - `js/auth/login.js` signs in through Supabase Auth; only the owner's account is admitted. No password is stored in the code.
 - The table has an extra policy, "Owner can manage natives", for that signed-in account.
-- The four older "Public can ..." policies for `anon` are still in place, because the deployed site needs them until the login
-  version is live. Until they are dropped, the login hides the page but does not protect the table.
+- Public access was closed on 2026-12-23, after the owner confirmed sign-in on the live site: migration
+  `parashari_natives_close_public_access` dropped the four "Public can ..." policies and revoked all
+  `anon` rights. Only the owner account can read or change the table.

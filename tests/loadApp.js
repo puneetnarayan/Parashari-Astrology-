@@ -8,7 +8,7 @@ const FILES = ['js/astronomy.browser.min.js', 'js/parashariTables.js', 'js/ephem
   'js/birthChart.js', 'js/parashariCharts.js', 'js/ashtakvarga.js', 'js/divisionalCharts.js', 'js/planetaryStrength.js',
   'js/interpretations/signTraits.js', 'js/interpretations/planetTraits.js', 'js/interpretations/dignityDetails.js',
   'js/interpretations2/nakshatraTraits.js', 'js/interpretations2/ruleEngine.js', 'js/dasha/vimshottariDasha.js',
-  'js/shadbala/sunTimes.js', 'js/shadbala/shadbalaEngine.js', 'js/eventDecision/eventDecisionRules.js', 'js/eventDecision/eventDecisionEngine.js', 'js/eventDecision/eventDecisionProblems.js', 'js/eventDecision/eventDecisionWording.js'];
+  'js/shadbala/sunTimes.js', 'js/shadbala/shadbalaEngine.js', 'js/eventDecision/eventDecisionRules.js', 'js/eventDecision/eventDecisionEngine.js', 'js/eventDecision/eventDecisionProblems.js', 'js/eventDecision/eventDecisionWording.js', 'js/liveTransit/liveTransit.js'];
 module.exports = function loadApp() {
   const ctx = { console, Date, Math, Intl }; ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
