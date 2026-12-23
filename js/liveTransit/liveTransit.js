@@ -218,9 +218,10 @@ function liveScaleCell(r, here) {
   }
   o += `<text x="${r.sign[0]}" y="${r.sign[1] + 2.4}" text-anchor="middle" fill="#333" style="font-size:7px" font-weight="bold">${SIGNS[r.signIndex].slice(0, 3)} <tspan fill="#999" font-weight="normal" style="font-size:5.5px">${r.house}</tspan></text>`;
   const marks = items.map((i, k) => ({ i, m: livePointAt(r, i.deg), l: labels[k], color: LIVE_PLANET_COLORS[i.name] }));
+  const hold = (k, svg) => (k.i.name === 'As' ? svg : `<g data-pick="${liveKey(k.i)}">${svg}</g>`);
   let dots = marks.filter(k => k.l).map(k => { const e = liveEdge(k.l, k.m); return `<line x1="${f(k.m[0])}" y1="${f(k.m[1])}" x2="${f(e[0])}" y2="${f(e[1])}" stroke="${k.color}" stroke-width="0.45" opacity="0.75" />`; }).join('');
   // Current planets first, so a native planet at the same degree shows inside the grey square.
-  dots += marks.slice().sort((p, q) => q.i.transit - p.i.transit).map(k => (k.i.transit
+  dots += marks.slice().sort((p, q) => q.i.transit - p.i.transit).map(k => hold(k, k.i.transit
     ? `<rect x="${f(k.m[0] - 2.7)}" y="${f(k.m[1] - 2.7)}" width="5.4" height="5.4" fill="#fff" stroke="#9e9e9e" stroke-width="0.5" /><circle class="live-dot" cx="${f(k.m[0])}" cy="${f(k.m[1])}" r="1.5" fill="${k.color}" />`
     : `<circle class="live-dot" cx="${f(k.m[0])}" cy="${f(k.m[1])}" r="2" fill="${k.color}" stroke="#fff" stroke-width="0.3" />`)).join('');
   const names = marks.filter(k => k.l).map(k => liveGroup(k.i, r.house, `${k.i.transit ? `<rect x="${f(k.l.x - k.l.w / 2)}" y="${f(k.l.y - k.l.h / 2)}" width="${f(k.l.w)}" height="${f(k.l.h)}" rx="1" fill="#fff" stroke="#9e9e9e" stroke-width="0.5" />` : ''}<text x="${f(k.l.x)}" y="${f(k.l.y + 2 * k.l.scale)}" text-anchor="middle" font-weight="bold" fill="${k.color}" style="font-size:${f(5.7 * k.l.scale)}px" stroke="#fff" stroke-width="0.9" paint-order="stroke">${k.i.text}</text>`)).join('');
@@ -308,11 +309,11 @@ function liveArrowsSvg(cells, regions, picked, cacheKey) {
 
 const LIVE_NTH = { 3: '3rd', 4: '4th', 5: '5th', 7: '7th', 8: '8th', 9: '9th', 10: '10th' };
 const liveOrdinal = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
-function livePickText(picked, chart, transits) {
-  if (!picked) return 'Choose a planet to highlight its aspects.';
+function livePickText(picked, chart, transits, locked) {
+  if (!picked) return 'Point at a planet to see its aspects. Click or tap it to lock them.';
   const [kind, name] = picked.split(':'), p = (kind === 'now' ? transits : chart.planets).find(q => q.name === name);
   const signIndex = Math.floor(normalizeDegrees(p.longitude) / 30), asc = Math.floor(normalizeDegrees(chart.ascendant.longitude) / 30);
-  return `<b style="color:${LIVE_PLANET_COLORS[name]}">${kind === 'now' ? 'Current' : 'Native'} ${name}</b> in ${SIGNS[signIndex]} (${liveOrdinal(wholeSignHouseOf(signIndex, asc))} house) aspects: ${liveAspectsOf({ name, signIndex }).map(a => `${SIGNS[a.signIndex]}, ${liveOrdinal(wholeSignHouseOf(a.signIndex, asc))} house (${LIVE_NTH[a.count]} aspect)`).join('; ')}. <button type="button" data-pick="${picked}">Clear</button>`;
+  return `<b style="color:${LIVE_PLANET_COLORS[name]}">${kind === 'now' ? 'Current' : 'Native'} ${name}</b> in ${SIGNS[signIndex]} (${liveOrdinal(wholeSignHouseOf(signIndex, asc))} house) aspects: ${liveAspectsOf({ name, signIndex }).map(a => `${SIGNS[a.signIndex]}, ${liveOrdinal(wholeSignHouseOf(a.signIndex, asc))} house (${LIVE_NTH[a.count]} aspect)`).join('; ')}. ${locked ? `<button type="button" class="live-clear" data-pick="${picked}">Unlock</button>` : '<span class="live-hint">Click to lock.</span>'}`;
 }
 
 // options: { scale, aspects, picked, title }
@@ -327,18 +328,20 @@ function liveChartSvg(layout, chart, transits, options) {
 }
 
 // D1 on the Charts tab: the same drawing, native planets only.
-const livePicked = { d1: null, live: null };
+const livePicked = { d1: null, live: null }; // locked by a click
+const liveHover = { d1: null, live: null }; // under the mouse
+const liveShown = which => livePicked[which] || liveHover[which];
 function renderD1AspectChart() {
   const el = document.getElementById('d1AspectChart'); if (!el || !state.chart) return;
   const aspects = document.getElementById('d1AspectsToggle').checked;
-  liveSet(el, liveChartSvg(document.getElementById('chartLayout').value, state.chart, [], { aspects, picked: livePicked.d1 }) + (aspects ? `<p class="live-pick">${livePickText(livePicked.d1, state.chart, [])}</p>` : ''));
+  liveSet(el, liveChartSvg(document.getElementById('chartLayout').value, state.chart, [], { aspects, picked: liveShown('d1') }) + (aspects ? `<p class="live-pick">${livePickText(liveShown('d1'), state.chart, [], livePicked.d1)}</p>` : ''));
 }
 // Replaces content only when it changed, and keeps the keyboard focus where it was.
 function liveSet(el, html) {
   if (el.liveHtml === html) return;
   const at = el.contains(document.activeElement) && document.activeElement.dataset.pick;
   el.innerHTML = html; el.liveHtml = html;
-  if (at) { const again = el.querySelector(`[data-pick="${at}"]`); if (again) again.focus({ preventScroll: true }); }
+  if (at) { const again = el.querySelector(`[data-pick="${at}"][tabindex], button[data-pick="${at}"]`); if (again) again.focus({ preventScroll: true }); }
 }
 
 const liveCache = { retroAt: 0, retro: {}, ready: null };
@@ -362,8 +365,8 @@ function renderLiveTransitChart() {
   const now = new Date(), transits = liveTransitsAt(now);
   const set = (id, html) => liveSet(document.getElementById(id), html), checked = id => document.getElementById(id).checked;
   set('liveClock', now.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }));
-  set('liveChart', liveChartSvg(document.getElementById('chartLayout').value, state.chart, transits, { scale: checked('liveScaleToggle'), aspects: checked('liveAspectsToggle'), picked: livePicked.live }));
-  set('livePick', checked('liveAspectsToggle') ? livePickText(livePicked.live, state.chart, transits) : '');
+  set('liveChart', liveChartSvg(document.getElementById('chartLayout').value, state.chart, transits, { scale: checked('liveScaleToggle'), aspects: checked('liveAspectsToggle'), picked: liveShown('live') }));
+  set('livePick', checked('liveAspectsToggle') ? livePickText(liveShown('live'), state.chart, transits, livePicked.live) : '');
   const ascSign = Math.floor(normalizeDegrees(state.chart.ascendant.longitude) / 30);
   set('liveReadout', transits.map(t => {
     const s = Math.floor(normalizeDegrees(t.longitude) / 30);
@@ -378,14 +381,32 @@ function startLiveTransitChart() {
   const release = () => { pressing = false; };
   document.getElementById('tabCharts').addEventListener('pointerdown', () => { pressing = true; });
   ['pointerup', 'pointercancel'].forEach(e => document.addEventListener(e, () => setTimeout(release)));
+  const draw = which => { if (!state.chart) return; if (which === 'd1') renderD1AspectChart(); else renderLiveTransitChart(); };
+  const chartOf = t => (!t ? null : t.closest('#d1AspectChart') ? 'd1' : 'live');
+  // Sets one planet (or none) across both charts and redraws what changed.
+  const put = (store, which, key) => ['d1', 'live'].forEach(w => {
+    const next = w === which ? key : null;
+    if (store[w] !== next) { store[w] = next; draw(w); }
+  });
+  // Pointing at a planet shows its aspects (a finger has no hover: it taps).
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch') return;
+    const t = e.target.closest('[data-pick]:not(.live-clear)');
+    put(liveHover, chartOf(t), t && t.dataset.pick);
+  });
+  document.documentElement.addEventListener('pointerleave', () => put(liveHover, null, null));
+  // Clicking a planet locks it; clicking it again, or anywhere else, releases it.
   const choose = e => {
-    const t = e.target.closest && e.target.closest('[data-pick]'); if (!t) return;
-    if (e.type === 'keydown') { if (t.tagName === 'BUTTON' || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); }
-    const which = t.closest('#d1AspectChart') ? 'd1' : 'live';
-    livePicked[which] = livePicked[which] === t.dataset.pick ? null : t.dataset.pick;
-    if (which === 'd1') renderD1AspectChart(); else renderLiveTransitChart();
+    const t = e.target.closest && e.target.closest('[data-pick]');
+    if (e.type === 'keydown') {
+      if (e.key === 'Escape') { put(livePicked, null, null); return; }
+      if (!t || t.tagName === 'BUTTON' || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+    }
+    const which = chartOf(t);
+    put(livePicked, which, t && livePicked[which] !== t.dataset.pick ? t.dataset.pick : null);
   };
-  ['click', 'keydown'].forEach(e => document.getElementById('tabCharts').addEventListener(e, choose));
+  ['click', 'keydown'].forEach(e => document.addEventListener(e, choose));
   document.getElementById('d1AspectsToggle').addEventListener('change', renderD1AspectChart);
   ['liveScaleToggle', 'liveAspectsToggle'].forEach(id => document.getElementById(id).addEventListener('change', renderLiveTransitChart));
   setInterval(() => {
