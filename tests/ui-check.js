@@ -21,6 +21,9 @@ const root = path.join(__dirname, '..'), out = process.argv[2], TYPES = { '.html
       await p.fill('[data-ed="opDate1"]', d); await p.selectOption('[data-ed="bodyPart"]', '9'); }
     const t = await p.textContent('#ed-root'); assert.doesNotMatch(t, /undefined|NaN|\[object/);
     console.log(ev, '|', (await p.textContent('#ed-answer')).replace(/\s+/g, ' ').trim()); if (out) await p.screenshot({ path: `${out}/${ev}.png`, clip: { x: 250, y: 80, width: 980, height: 1500 }, fullPage: true }); }
+  await p.selectOption('[data-ed="event"]', 'illness'); assert.ok(await p.locator('#ed-left-out li').count() > 0); await p.selectOption('[data-ed="level"]', 'client');
+  assert.strictEqual(await p.locator('#ed-left-out').count(), 0); assert.doesNotMatch(await p.textContent('#ed-root'), /Evidence against|afflicted/); console.log('client view |', (await p.textContent('#ed-answer')).replace(/\s+/g, ' ').trim());
+  if (out) await p.screenshot({ path: `${out}/client.png`, clip: { x: 250, y: 80, width: 980, height: 900 }, fullPage: true }); await p.selectOption('[data-ed="level"]', 'full');
   await p.selectOption('[data-ed="event"]', 'marriage'); await p.selectOption('[data-ed="maritalStatus"]', 'married'); assert.match(await p.textContent('#ed-answer'), /Does not apply/);
   await p.click('#tabBtnMarriageTiming'); await p.click('#tabMarriageTiming .ed-open-link'); assert.ok(await p.isVisible('#ed-answer'));
   await chart('2015-03-01', '12:00'); await p.click('#tabBtnDasha'); await p.click('#dashaColumnMD .dasha-lord-link'); console.log('dasha |', (await p.textContent('#dashaColumnAD tbody')).replace(/\s+/g, ' ').slice(0, 220));
@@ -29,19 +32,22 @@ const root = path.join(__dirname, '..'), out = process.argv[2], TYPES = { '.html
   await chart('1995-06-14', '09:20'); let n = 0;
   for (const h of await p.$$('.tab-button')) { await h.evaluate(x => x.click()); n++; }
   const rep = await p.evaluate(async () => { const F = ReportsEngine.collectTopicFindings(null, 5);
-    return F.map(f => [f.topic.id, f.ok, f.windows && f.windows.length, f.omitted, f.clientSummary || '']); });
+    return F.map(f => [f.topic.id, f.ok, f.windows && f.windows.length, f.omitted, f.wording ? f.wording.client.label : '']); });
   assert.ok(rep.every(r => !r[1] || r[2] <= 6)); console.log(rep.filter(r => r[4]).map(r => r.join(' | ')).join('\n'));
   await p.evaluate(() => document.getElementById('tabBtnReports').click());
   const dl = p.waitForEvent('download', { timeout: 90000 }); const texts = await p.evaluate(() => [...document.querySelectorAll('#reports-root button')].map(b => b.textContent.trim()));
   await p.evaluate(() => [...document.querySelectorAll('#reports-root button')].find(b => /download|generate/i.test(b.textContent)).click());
   const file = await dl; if (out) await file.saveAs(`${out}/report.pdf`); console.log('buttons', texts, 'pdf', file.suggestedFilename());
-  const probs = () => p.evaluate(() => ReportsEngine.collectTopicFindings(['legalMatter', 'loanDebtRelief', 'healthRecovery'], 5).map(f => [f.topic.id, f.notAsked ? 'not asked' : f.clientSummary]));
+  const probs = () => p.evaluate(() => ReportsEngine.collectTopicFindings(['legalMatter', 'loanDebtRelief', 'healthRecovery'], 5).map(f => [f.topic.id, f.notAsked ? 'not asked' : f.wording.client.label]));
   await chart('1988-02-03', '18:40'); assert.ok((await probs()).every(x => x[1] === 'not asked'));
   await p.evaluate(() => document.getElementById('tabBtnEventDecision').click()); for (const e of ['court', 'money', 'illness']) await p.selectOption('[data-ed="event"]', e);
   const asked = await probs(); assert.ok(asked.every(x => x[1] && x[1] !== 'not asked')); console.log(asked.map(x => x.join(' | ')).join('\n'));
   await p.evaluate(() => { document.getElementById('tabBtnReports').click(); [...document.querySelectorAll('#reports-root input[type=radio]')].find(x => /research/i.test(x.value)).click(); });
   const dl2 = p.waitForEvent('download', { timeout: 90000 }); await p.evaluate(() => [...document.querySelectorAll('#reports-root button')].find(b => /generate/i.test(b.textContent)).click());
   const f2 = await dl2; if (out) await f2.saveAs(`${out}/res.pdf`);
+  const lay = async (level, name) => { await p.evaluate(l => { [...document.querySelectorAll('#reports-root input[type=radio]')].find(x => x.value === 'layman').click(); const s = document.getElementById('reports-disclosure'); if (s.value !== 'client' && l === 'client') throw new Error('not mellowed by default'); s.value = l; s.dispatchEvent(new Event('change')); }, level);
+    const d = p.waitForEvent('download', { timeout: 90000 }); await p.evaluate(() => [...document.querySelectorAll('#reports-root button')].find(b => /generate/i.test(b.textContent)).click()); const x = await d; if (out) await x.saveAs(`${out}/${name}.pdf`); console.log(x.suggestedFilename()); };
+  await lay('client', 'layclient'); await lay('full', 'layfull');
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#tabBtnEventDecision').catch(() => p.evaluate(() => document.getElementById('tabBtnEventDecision').click()));
   if (out) await p.screenshot({ path: `${out}/mobile.png` });
   console.log('tabs opened', n, 'errors', errs.length, errs.slice(0, 5)); await b.close(); srv.close(); process.exitCode = errs.length ? 1 : 0;

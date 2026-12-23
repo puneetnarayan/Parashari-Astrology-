@@ -215,6 +215,8 @@
     } else if (facts['start_' + id]) base.notes.push('The start date was ignored because it is before birth or in the future.');
     good.forEach(w => { w.grade = w.score >= dom.hi + 0.12 ? 'Strong' : 'Moderate'; });
     base.difficult.forEach(w => { w.grade = w.score <= dom.lo - 0.12 ? 'Severe' : 'Moderate'; });
+    // Nothing in this horizon: say when support first comes, so a shorter horizon never hides it.
+    if (!good.length) { const l = periods(series(cx, dom, role, Math.max(to, base.began && base.began.blockedUntil ? +base.began.blockedUntil : 0), from + cfgAll().maxLookaheadYears * YEAR), v => v >= dom.hi, minGood, role, 1)[0]; base.later = l || null; }
     base.windows = good; // in date order: for a problem, the first relief matters most
     base.coverage = good.reduce((s, w) => s + (w.endDate - w.startDate), 0) / (to - from);
     const first = good[0], bad = base.difficult[0], tip = t => base.advice.push(t);

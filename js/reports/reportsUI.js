@@ -18,6 +18,7 @@ window.ReportsUI = (function () {
   let selectedSynthesis = null;
   let selectedDaily = null;
   let statusMsg = '';
+  let disclosure = 'client', disclosureChart = null; // 'client' (mellowed) | 'full'; back to 'client' for every new chart
   let chartStyle = 'north'; // 'north' | 'south' — controls every chart diagram this tab produces
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -90,6 +91,14 @@ window.ReportsUI = (function () {
           <option value="south" ${chartStyle === 'south' ? 'selected' : ''}>South Indian</option>
         </select>
       </label>
+      ${reportType === 'layman' ? `&nbsp;&nbsp;&nbsp;<label>Wording:
+        <select id="reports-disclosure">
+          <option value="client" ${disclosure === 'client' ? 'selected' : ''}>Mellowed (client)</option>
+          <option value="full" ${disclosure === 'full' ? 'selected' : ''}>Full truth</option>
+        </select>
+      </label>` : ''}
+      ${reportType === 'researcher' || disclosure === 'full' ? '<p><strong>This PDF states everything the chart shows. Every page is marked "Full truth".</strong></p>'
+        : '<p style="font-size:0.9em;">Mellowed keeps the same verdicts and dates in gentler words. It leaves out Marriage Separation / Divorce and the evidence lists.</p>'}
       <div style="font-size:0.8em;color:#666;margin-top:4px;">Controls how every chart diagram (D1, D9, and all divisional charts) is drawn in the generated PDF.</div>
     </div>`;
   }
@@ -123,6 +132,7 @@ window.ReportsUI = (function () {
     const root = document.getElementById('reports-root');
     if (!root) return;
     ensureDefaults();
+    if (disclosureChart !== state.chart) { disclosureChart = state.chart; disclosure = 'client'; }
     const native = window.ReportsEngine.getNativeInfo();
     root.innerHTML = [
       renderExplainTab(),
@@ -146,6 +156,9 @@ window.ReportsUI = (function () {
 
     const styleSel = document.getElementById('reports-chart-style');
     if (styleSel) styleSel.addEventListener('change', (e) => { chartStyle = e.target.value; });
+
+    const discSel = document.getElementById('reports-disclosure');
+    if (discSel) discSel.addEventListener('change', (e) => { disclosure = e.target.value; UI.render(); });
 
     root.querySelectorAll('.reports-chk').forEach(cb => {
       cb.addEventListener('change', (e) => {
@@ -223,10 +236,13 @@ window.ReportsUI = (function () {
         .map(p => p.narrative || `${p.label}: ${(p.domains || []).join(', ')}`);
     }
 
-    const topicFindings = E.collectTopicFindings(null, 5); // all topics, layman always evaluates all, next 5 years
-    const topics = topicFindings.filter(f => f.ok && !f.notAsked).map(f => {
+    const isFull = disclosure === 'full';
+    const topicFindings = E.collectAskedExtras().concat(E.collectTopicFindings(null, 5)); // layman always evaluates all topics
+    const shownTopics = topicFindings.filter(f => f.ok && !f.notAsked && (isFull || !E.CLIENT_HIDDEN_TOPICS.includes(f.topic.id)));
+    // Questions with a real verdict come first.
+    const topics = shownTopics.filter(f => f.wording).concat(shownTopics.filter(f => !f.wording)).map(f => {
       disclaimerResults.push({ label: f.topic.label, result: f.result });
-      if (f.clientSummary) return { label: f.topic.label, summary: f.clientSummary, windows: f.windows, omitted: f.omitted };
+      if (f.wording) return { label: f.topic.label, answer: f.wording[isFull ? 'full' : 'client'], years: f.decision.years, evidence: isFull ? f.evidence : null, dates: f.decision.dates };
       const w = f.windows[0];
       const summary = `This chart shows at least one astrologically notable window related to ${f.topic.label.toLowerCase()} (around ${w.mahadasha || ''}${w.antardasha ? '/' + w.antardasha : ''} Dasha), shown here as a theme to reflect on rather than a guaranteed event.`;
       return { label: f.topic.label, summary, windows: f.windows, omitted: f.omitted };
@@ -265,9 +281,9 @@ window.ReportsUI = (function () {
       }
     } catch (e) { d1DiagramHtml = null; }
 
-    const content = { native, chartSnapshot, currentLifePhase, timelineHighlights, topics, yogas, panchang, glossary: E.GLOSSARY, disclaimers, chartStyle, d1DiagramHtml };
+    const content = { native, chartSnapshot, currentLifePhase, timelineHighlights, topics, yogas, panchang, glossary: E.GLOSSARY, disclaimers, chartStyle, d1DiagramHtml, fullTruth: isFull };
     const doc = await window.ReportsPdfBuilder.buildLaymanPdf(content);
-    window.ReportsPdfBuilder.download(doc, `LaymanReport-${fileSafeName(native.name)}-${dateStamp()}.pdf`);
+    window.ReportsPdfBuilder.download(doc, `LaymanReport-${isFull ? 'FullTruth-' : ''}${fileSafeName(native.name)}-${dateStamp()}.pdf`);
   }
 
   // ---------------------------------------------------------------
@@ -296,10 +312,11 @@ window.ReportsUI = (function () {
     if (selectedCore.has('yogaReport')) content.yogaReport = E.getFullYogaReport();
 
     const selectedTopics = Array.from(selectedTopicIds);
-    const topicFindings = selectedTopics.length ? E.collectTopicFindings(selectedTopics, 5) : [];
+    const topicFindings = E.collectAskedExtras().concat(selectedTopics.length ? E.collectTopicFindings(selectedTopics, 5) : []);
     content.topics = topicFindings.filter(f => f.ok).map(f => {
       disclaimerResults.push({ label: f.topic.label, result: f.result });
-      return { label: f.topic.label, windows: f.windows, omitted: f.omitted, verdict: f.notAsked ? 'Not asked for this client. Open this question in the Ask a Question tab to include it.' : f.decision ? `${f.decision.label}. ${f.decision.headline}` : null, calculationLog: f.result.calculationLog };
+      return { label: f.topic.label, windows: f.windows, omitted: f.omitted, verdict: f.notAsked ? 'Not asked for this client. Open this question in the Ask a Question tab to include it.' : f.wording ? [`${f.wording.full.label}. ${f.wording.full.headline}`].concat(f.wording.full.lines.map(l => l.text), f.wording.full.advice, f.wording.full.note).filter(Boolean).join(' ') : null,
+        years: f.decision ? f.decision.years : 5, difficult: f.decision ? f.wording.full.periods.filter(p => p.tone === 'bad') : null, dates: f.decision && f.decision.dates, calculationLog: f.result.calculationLog };
     });
 
     if (selectedSynthesis.has('yogaActivation')) {

@@ -2,7 +2,7 @@
 
 ## Status
 
-Phases 1 to 3 are done (sections 2 to 4 below describe the app *before* that work).
+Phases 1 to 4 are done (sections 2 to 4 below describe the app *before* that work).
 
 - **Calculation:** 10 charts checked against PyJHora (follows Jagannatha Hora). Planets within 0.02 degrees, all D4/D7/D9
   signs and all antardasha lords match, dates within 1 day given the same year length. Date conventions: this app uses a fixed 365.25-day year;
@@ -14,6 +14,9 @@ Phases 1 to 3 are done (sections 2 to 4 below describe the app *before* that wor
   gets one signed score, relief minus trouble, so good and difficult periods cannot overlap. If the antardasha that brought the
   problem is still running, relief is not counted until it ends. On 150 random charts supporting periods cover 12% to 16% of
   10 years, and every verdict, including the unfavourable ones, occurs. Reports include these only if asked for that client.
+- **Two wordings** (`eventDecisionWording.js`): full truth and mellowed, from one verdict. On screen the full view lists all that the
+  client version softens or leaves out. The Layman PDF defaults to mellowed; full-truth PDFs are stamped on every page.
+  `tests/wording.test.js` checks that every verdict keeps its meaning and dates in both.
 - **Not done:** the partner's chart is not used for child questions. Old engines for other events are still unselective.
 - **Tests:** `node --test tests/*.test.js`, `node tests/browser-check.js`, `node tests/ui-check.js`.
 - The promise cut-offs are set to plausible refusal rates on random charts. That is not evidence of accuracy; section 5 is.

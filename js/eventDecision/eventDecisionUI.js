@@ -2,7 +2,7 @@
    All decisions are made in eventDecisionEngine.js; this file only displays. */
 window.EventDecisionUI = (function () {
   const UI = {};
-  let chartRef = null, eventId = 'marriage', years = 10, facts = {}, asked = new Set();
+  let chartRef = null, eventId = 'marriage', years = 10, facts = {}, asked = new Set(), level = 'full';
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const fmt = d => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const list = items => `<ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
@@ -15,6 +15,7 @@ window.EventDecisionUI = (function () {
     const events = Object.assign({}, window.EVENT_DECISION_RULES.events, window.EVENT_DECISION_RULES.problems), f = [];
     const date = (key, label) => f.push(`<label>${label}<input type="date" data-ed="${key}" value="${esc(facts[key] || '')}"></label>`);
     f.push(select('event', 'Question', eventId, Object.keys(events).map(k => [k, events[k].question])));
+    f.push(select('level', 'Wording', level, [['full', 'Full truth (astrologer)'], ['client', 'Mellowed (client)']]));
     if (eventId !== 'operation') f.push(select('years', 'Look ahead', years, [[5, '5 years'], [10, '10 years'], [15, '15 years'], [20, '20 years']]));
     if (window.EVENT_DECISION_RULES.events[eventId]) f.push(select('sex', 'Sex', facts.sex, [['', 'Not given'], ['Female', 'Female'], ['Male', 'Male']]));
     if (eventId === 'marriage') f.push(select('maritalStatus', 'Marital status', facts.maritalStatus, [['', 'Not given'], ['single', 'Never married'], ['married', 'Married'], ['divorced', 'Divorced'], ['widowed', 'Widowed']]));
@@ -57,7 +58,6 @@ window.EventDecisionUI = (function () {
   }
 
   // --- Problem questions: court, money, loss, illness, operation ---
-  const NOTE = { court: 'This is not legal advice.', money: '', loss: 'This is not financial advice.', illness: 'Do not delay or stop treatment because of this reading.', operation: 'Never delay an operation your doctor calls urgent because of this reading.' };
   function periodTable(title, items, good, empty) {
     if (!items.length) return `<h3>${title}</h3><p>${empty}</p>`;
     return `<h3>${title}</h3><div class="ed-table-wrap"><table><thead><tr><th>Period</th><th>Strength</th><th>Dasha</th><th>Why</th></tr></thead><tbody>${items.slice(0, 6).map(w =>
@@ -67,18 +67,10 @@ window.EventDecisionUI = (function () {
     return `<h3>${title}</h3><div class="ed-table-wrap"><table><thead><tr><th>Date</th><th>Reading</th><th>For</th><th>Against</th></tr></thead><tbody>${days.map(d =>
       `<tr class="quality-${d.grade === 'Favourable' ? 'good' : d.grade === 'Mixed' ? 'neutral' : 'bad'}"><td>${fmt(d.date)}</td><td>${d.grade}</td><td>${d.good.length ? list(d.good) : 'None found'}</td><td>${d.bad.length ? list(d.bad) : 'None found'}</td></tr>`).join('')}</tbody></table></div>`;
   }
-  function problemBody(r, st) {
-    const first = r.windows[0], bad = r.difficult[0], b = r.began, lines = [], op = r.eventId === 'operation', n = r.natal;
-    if (r.now === 'difficult') lines.push('A difficult period is running now.'); else if (r.now === 'good') lines.push('A supporting period is running now.');
-    if (!op && first) lines.push(`<strong>${{ court: 'First supporting period', loss: 'First gaining period', money: 'Relief first comes', illness: 'Improvement first comes' }[r.eventId]}: ${fmt(first.startDate)} to ${fmt(first.endDate)}</strong>`);
-    if (!op && bad) lines.push(`${r.now === 'difficult' ? 'The current difficult period ends' : 'Next difficult period'}: ${r.now === 'difficult' ? fmt(bad.endDate) : `${fmt(bad.startDate)} to ${fmt(bad.endDate)}`}.`);
-    if (b) lines.push(b.agrees ? `It began in ${esc(b.md)} / ${esc(b.ad)}, which this chart marks as troubling${b.cause.length ? ` (${b.cause.map(esc).join(', ')})` : ''}.${b.blockedUntil ? ` That antardasha runs until ${fmt(b.blockedUntil)}, so earlier relief is not counted.` : ''}`
-      : `It began in ${esc(b.md)} / ${esc(b.ad)}, which this chart does not mark as troubling. Check the start date and birth time; treat this reading with more caution.`);
-    if (r.onDate) lines.push(`The expected decision date falls in a ${{ good: 'supporting', difficult: 'difficult', neutral: 'neutral' }[r.onDate.state]} period.`);
-    if (st) lines.push(st.stable ? `Birth time: the answer holds if the time is off by ${st.minutes} minutes.` : `<strong>Birth time matters here.</strong> ${st.changes.map(esc).join(' ')}`);
+  function problemBody(r) {
+    const op = r.eventId === 'operation', n = r.natal;
     const parts = n.parts.map(p => { const [t, c] = word(p.v), flip = { good: 'bad', bad: 'good', neutral: 'neutral' }; return `<tr class="quality-${p.against ? flip[c] : c}"><td>${esc(p.name)}</td><td>${t}</td></tr>`; }).join('');
-    return `<div class="output-box pastel-blue" id="ed-answer"><span class="ed-verdict quality-${r.tone}">${esc(r.label)}</span><p>${esc(r.headline)}</p>
-      ${lines.map(l => `<p>${l}</p>`).join('')}<p><em>Accuracy not yet measured against real cases. ${NOTE[r.eventId]}</em></p></div>
+    return `
       ${r.advice.length ? `<h3>What to do</h3>${list(r.advice)}` : ''}
       ${op ? (r.dates && r.dates.length ? dayTable('Dates read', r.dates) : '') + (facts.urgency === 'urgent' ? '' : r.betterDays.length ? dayTable('Best days in the next 60', r.betterDays) : '<h3>Best days in the next 60</h3><p>No favourable day found, because the birth chart or the current period is weak for health. ' + (r.nextGood ? `The next supporting health period is ${fmt(r.nextGood.startDate)} to ${fmt(r.nextGood.endDate)}; ask the doctor whether waiting is safe.` : 'No supporting health period falls in the next 3 years.') + '</p>')
         : periodTable('Supporting periods', r.windows, true, `None in the next ${r.years} years.`) + periodTable('Difficult periods', r.difficult, false, `None in the next ${r.years} years.`)}
@@ -88,6 +80,18 @@ window.EventDecisionUI = (function () {
       ${r.notes.length ? `<h3>Assumptions</h3>${list(r.notes)}` : ''}`;
   }
 
+  // --- Shared answer box and the client version ---
+  const answerBox = t => `<div class="output-box pastel-blue" id="ed-answer"><span class="ed-verdict quality-${t.tone}">${esc(t.label)}</span><p>${esc(t.headline)}</p>
+    ${t.lines.map(l => `<p>${l.strong ? `<strong>${esc(l.text)}</strong>` : esc(l.text)}</p>`).join('')}
+    <p><em>${t.level === 'full' ? 'Accuracy not yet measured against real cases. ' : 'This is astrological guidance, not a certainty. '}${esc(t.note)}</em></p></div>`;
+  const clientBody = t => (t.periods.length ? `<h3>Periods</h3><div class="ed-table-wrap"><table><thead><tr><th>Period</th><th>Reading</th></tr></thead><tbody>${t.periods.map(p =>
+    `<tr class="quality-${p.tone}"><td>${fmt(p.startDate)} to ${fmt(p.endDate)}</td><td>${esc(p.label)}</td></tr>`).join('')}</tbody></table></div>` : '') + (t.advice.length ? `<h3>What to do</h3>${list(t.advice)}` : '');
+  const leftOutBlock = c => `<details id="ed-left-out"><summary>What the client version softens or leaves out (${c.softened.length + c.leftOut.length})</summary>
+    ${c.softened.length ? `<div class="ed-table-wrap"><table><thead><tr><th>Full truth</th><th>Client version</th></tr></thead><tbody>${c.softened.map(x => `<tr><td>${esc(x.full)}</td><td>${esc(x.client)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${c.leftOut.length ? `<p><strong>Left out</strong></p>${list(c.leftOut)}` : ''}</details>`;
+
+  // The horizon used for a question already opened, so reports match the screen.
+  UI.yearsFor = id => (UI.askedAbout(id) ? years : 5);
   // Problem questions opened for this client; reports include only these.
   UI.askedAbout = id => { UI.currentFacts(); return asked.has(id); };
   // Facts for the chart on screen. A new chart is a new client, so earlier facts are dropped.
@@ -107,24 +111,13 @@ window.EventDecisionUI = (function () {
     const opts = { from: new Date(), years };
     const r = window.EventDecision.evaluate(bundle, eventId, facts, opts), st = window.EventDecision.stability(bundle, eventId, facts, opts);
     asked.add(eventId);
-    const best = r.windows[0];
-    root.innerHTML = r.kind === 'problem' ? form() + problemBody(r, st) : `${form()}
-      <div class="output-box pastel-blue" id="ed-answer">
-        <span class="ed-verdict quality-${r.tone}">${esc(r.label)}</span>
-        <p>${esc(r.headline)}</p>
-        ${best ? `<p><strong>${r.code === 'unlikely' ? 'Best opening' : 'Best period'}: ${fmt(best.startDate)} to ${fmt(best.endDate)}</strong></p>` : ''}
-        ${best && r.earliest !== best ? `<p>Earliest possible: ${fmt(r.earliest.startDate)} to ${fmt(r.earliest.endDate)} (${r.earliest.grade.toLowerCase()}).</p>` : ''}
-        ${r.later ? `<p>Looking further ahead, the first supporting period is ${fmt(r.later.startDate)} to ${fmt(r.later.endDate)}.</p>` : ''}
-        ${r.worst ? `<p>Least favourable: ${fmt(r.worst.startDate)} to ${fmt(r.worst.endDate)} (${esc(r.worst.mahadasha)} / ${esc(r.worst.antardasha)}).</p>` : ''}
-        ${st ? (st.stable ? `<p>Birth time: the answer holds if the time is off by ${st.minutes} minutes.</p>` : `<p><strong>Birth time matters here.</strong> ${st.changes.map(esc).join(' ')}</p>`) : ''}
-        <p><em>Accuracy not yet measured against real cases.${eventId === 'child' ? ' This is not a fertility assessment; keep following medical advice.' : ''}</em></p>
-      </div>
-      ${windowsTable(r)}${promiseBlock(r)}${significatorBlock(r)}
-      ${r.notes.length ? `<h3>Assumptions</h3>${list(r.notes)}` : ''}`;
+    const text = window.EventDecision.wording(r, level, st);
+    root.innerHTML = form() + (level === 'client' ? answerBox(text) + clientBody(text)
+      : answerBox(text) + (r.kind === 'problem' ? problemBody(r) : `${windowsTable(r)}${promiseBlock(r)}${significatorBlock(r)}${r.notes.length ? `<h3>Assumptions</h3>${list(r.notes)}` : ''}`) + leftOutBlock(window.EventDecision.wording(r, 'client', st)));
     root.querySelectorAll('[data-ed]').forEach(el => el.addEventListener('change', () => {
       const k = el.dataset.ed;
       if (el.type === 'date' && el.value && el.value < '1900') return; // year still being typed
-      if (k === 'event') eventId = el.value; else if (k === 'years') years = Number(el.value); else facts[k] = el.value;
+      if (k === 'event') eventId = el.value; else if (k === 'level') level = el.value; else if (k === 'years') years = Number(el.value); else facts[k] = el.value;
       UI.render();
       const again = root.querySelector(`[data-ed="${k}"]`); if (again) again.focus();
     }));
