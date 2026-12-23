@@ -36,6 +36,43 @@ window.EVENT_DECISION_RULES = {
       cutoffs: { denied: -0.224, weak: -0.114, delayed: 0.012 }
     }
   },
+  // --- Problem questions (eventDecisionProblems.js) ---
+  // Every period gets one signed score: relief houses add, trouble houses
+  // subtract. `hi` / `lo` mark good and difficult periods, `natal` grades the
+  // birth chart. House roles are Parashari; numbers are application judgement,
+  // set from random charts by tests/calibrate-problems.js.
+  problems: {
+    court: {
+      label: 'Court case', question: 'Will I win my court case, and when?',
+      relief: { 6: 1, 11: 1, 9: 0.5, 10: 0.5, 1: 0.5 }, trouble: { 12: 1, 8: 0.8, 7: 0.7 },
+      defendantTrouble: { 12: 1.2, 8: 1.1, 7: 0.7 }, karakas: ['Mars'], anchors: [6, 11],
+      natal: { low: -0.005, mid: 0.186 }, hi: 0.573, lo: -0.112
+    },
+    money: {
+      label: 'Poverty / debt', question: 'When will my money troubles end?',
+      relief: { 2: 1, 11: 1, 5: 0.6, 9: 0.7, 10: 0.5 }, trouble: { 12: 1, 8: 0.8, 6: 0.8 },
+      karakas: ['Jupiter'], anchors: [2, 11], natal: { low: -0.084, mid: 0.058 }, hi: 0.603, lo: -0.093
+    },
+    loss: {
+      label: 'Monetary loss', question: 'Is a money loss ahead, and when will it pass?',
+      sameAs: 'money'
+    },
+    illness: {
+      label: 'Illness', question: 'When will I recover from my illness?',
+      relief: { 1: 1, 5: 0.6, 9: 0.6, 11: 0.8, 10: 0.3 }, trouble: { 6: 1, 8: 1, 12: 0.8, 2: 0.3, 7: 0.3 },
+      karakas: ['Sun', 'Moon'], anchors: [1, 5], natal: { low: -0.143, mid: 0.044 }, hi: 0.468, lo: -0.234
+    },
+    operation: { label: 'Operation', question: 'Will my operation go well?', sameAs: 'illness' }
+  },
+  problemShares: {
+    court: { low: 0.35, mid: 0.65, lo: 0.15, hi: 0.85 },
+    money: { low: 0.25, mid: 0.6, lo: 0.15, hi: 0.85 },
+    illness: { low: 0.15, mid: 0.5, lo: 0.15, hi: 0.85 }
+  },
+  // Classical Kalapurusha body parts: avoid operating while the Moon is in that sign.
+  bodyParts: [['', 'Not given'], ['0', 'Head, brain'], ['1', 'Eyes, face, throat, neck'], ['2', 'Shoulders, arms, lungs'], ['3', 'Chest, breast, stomach'],
+    ['4', 'Heart, upper back'], ['5', 'Abdomen, intestines'], ['6', 'Kidneys, lower back'], ['7', 'Pelvis, reproductive organs'], ['8', 'Hips, thighs'],
+    ['9', 'Knees, joints, bones'], ['10', 'Lower legs, ankles'], ['11', 'Feet']],
   // Share of random charts placed at or below each cut-off.
   calibrationShares: {
     marriage: { denied: 0.04, weak: 0.15, delayed: 0.45 },

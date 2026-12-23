@@ -297,6 +297,7 @@ window.EventDecision = (function () {
 
   NS.evaluate = function (bundle, eventId, facts, opts) {
     facts = facts || {}; opts = opts || {};
+    if (R().problems[eventId]) return NS.evaluateProblem(bundle, eventId, facts, opts); // eventDecisionProblems.js
     const ev = R().events[eventId], birth = +bundle.chart.birthUtc;
     const from = +(opts.from || new Date()), years = opts.years || 10;
     const base = { eventId, event: ev, facts, years, from: new Date(from), horizonEnd: new Date(from + years * YEAR), windows: [], notes: [] };
@@ -360,10 +361,12 @@ window.EventDecision = (function () {
       const r = NS.evaluate(NS.buildBundle(new Date(+c.birthUtc + d * 6e4), c.latitude, c.longitude), eventId, facts, opts);
       const a = main.windows[0], b = r.windows[0], when = `${m} minutes ${d < 0 ? 'earlier' : 'later'}`;
       if (r.code !== main.code) changes.push(`Born ${when}, the answer becomes "${r.label}".`);
-      else if (a && b && (b.startDate > a.endDate || a.startDate > b.endDate)) changes.push(`Born ${when}, the best window moves.`);
+      else if (a && b && (b.startDate > a.endDate || a.startDate > b.endDate)) changes.push(`Born ${when}, the ${main.kind === 'problem' ? 'first supporting period' : 'best window'} moves.`);
     });
     return { minutes: m, stable: !changes.length, changes };
   };
 
+  // Shared building blocks for eventDecisionProblems.js.
+  NS.parts = { signIdx, influences, houseFrom, lordOf, clamp, context, planetStrength, houseStrength, transitSigns, DAY, YEAR };
   return NS;
 })();

@@ -145,12 +145,15 @@ window.ReportsEngine = (function () {
   const MAX_REPORT_WINDOWS = 6;
   // Topics answered by the decision engine, so reports and the "Ask a
   // Question" tab can never disagree.
-  const DECISION_TOPICS = { marriage: 'marriage', property: 'property', childbirth: 'child' };
+  const DECISION_TOPICS = { marriage: 'marriage', property: 'property', childbirth: 'child', legalMatter: 'court', loanDebtRelief: 'money', healthRecovery: 'illness' };
   function decisionFinding(topic, eventId, years) {
     const ui = window.EventDecisionUI, facts = ui && ui.currentFacts ? ui.currentFacts() : {};
+    const problem = !!window.EVENT_DECISION_RULES.problems[eventId];
+    // A court, money or illness verdict belongs in a report only if the client has that problem.
+    if (problem && !(ui && ui.askedAbout(eventId))) return { topic, ok: true, notAsked: true, windows: [], omitted: 0, result: { calculationLog: [] } };
     const d = window.EventDecision.evaluate({ chart: state.chart, dasha: state.dasha, shadbala: state.shadbala,
       ashtakvarga: computeAshtakvarga(state.chart.planets, state.chart.ascendant.longitude) }, eventId, facts, { from: new Date(), years });
-    const what = d.event.eventPhrase, plan = 'It is wise to plan these years without depending on it.';
+    const what = d.event.eventPhrase, first = d.windows[0] ? 'The supporting periods are below.' : `The next ${years} years show no clear supporting period.`, plan = 'It is wise to plan these years without depending on it.';
     // Client wording: gentler, same meaning.
     const client = {
       na: d.headline,
@@ -158,12 +161,16 @@ window.ReportsEngine = (function () {
       unlikely: `The chart gives only weak support for ${what}. ${plan}`,
       notNow: `The next ${years} years do not show a supporting period for ${what}. ${plan}`,
       delayed: `The chart supports ${what}, though it may take longer than hoped. The supporting periods are below.`,
-      yes: `The chart supports ${what}. The supporting periods are below.`
+      yes: `The chart supports ${what}. The supporting periods are below.`,
+      win: `The chart favours your side in this matter. ${first}`, even: `The outcome is open, and timing matters. ${first}`, lose: `The other side looks stronger, so consider a settlement with your lawyer. ${first}`,
+      relief: `Money pressure is shown easing. ${first}`, partial: `Money improves for a time, but careful saving is needed as pressure can return. ${first}`, noRelief: `Money pressure is likely to continue for now, so plan spending carefully. ${first}`,
+      recover: `Recovery is shown. ${first} Please keep following medical advice.`, slow: `Improvement is shown, but slowly, and some effects may remain. ${first} Please keep following medical advice.`, noRecover: `Recovery may take longer than these years show. ${first} Please stay in close touch with your doctor.`
     }[d.code];
     const windows = d.windows.slice(0, MAX_REPORT_WINDOWS).sort((a, b) => a.startDate - b.startDate)
+      
       .map(w => Object.assign({}, w, { pratyantar: w.pratyantars.join(', '), strength: { label: w.grade } }));
     return { topic, ok: true, windows, omitted: d.windows.length - windows.length, decision: d, clientSummary: client,
-      result: { calculationLog: [`Verdict: ${d.label}. ${d.headline}`].concat(d.promise ? d.promise.bad.map(t => 'Against: ' + t) : [], d.promise ? d.promise.good.map(t => 'For: ' + t) : [], d.notes) } };
+      result: { calculationLog: [`Verdict: ${d.label}. ${d.headline}`].concat(...[d.promise || d.natal].filter(Boolean).map(p => p.bad.map(t => 'Against: ' + t).concat(p.good.map(t => 'For: ' + t))), d.notes) } };
   }
 
   NS.collectTopicFindings = function (topicIds, horizonYears) {

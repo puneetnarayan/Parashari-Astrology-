@@ -284,7 +284,7 @@
   .bav-legend-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 4px; border: 1px solid rgba(0,0,0,0.2); }
   .ed-form { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 10px 0; }
   .ed-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
-  .ed-form select { min-width: 150px; min-height: 36px; }
+  .ed-form select, .ed-form input { min-width: 150px; min-height: 36px; }
   .ed-verdict { font-size: 1.5em; font-weight: 700; padding: 4px 12px; border-radius: 6px; display: inline-block; }
   .ed-table-wrap { overflow-x: auto; }
 </style>
@@ -896,6 +896,7 @@
 
 <div class="tab-panel" id="tabLegalMatterTiming">
   <h2>Legal Matter Resolution Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="court">Ask a Question</a>.</div>
   <div id="legal-root"></div>
 </div>
 
@@ -926,6 +927,7 @@
 
 <div class="tab-panel" id="tabLoanDebtReliefTiming">
   <h2>Loan / Debt Relief Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="money">Ask a Question</a>.</div>
   <div id="debt-root"></div>
 </div>
 
@@ -936,6 +938,7 @@
 
 <div class="tab-panel" id="tabHealthRecoveryTiming">
   <h2>Health &amp; Recovery Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="illness">Ask a Question</a>.</div>
   <div id="health-root"></div>
 </div>
 
@@ -1170,6 +1173,7 @@
 <script src="js/vendor/html2canvas/html2canvas.min.js"></script>
 <script src="js/eventDecision/eventDecisionRules.js"></script>
 <script src="js/eventDecision/eventDecisionEngine.js"></script>
+<script src="js/eventDecision/eventDecisionProblems.js"></script>
 <script src="js/eventDecision/eventDecisionUI.js"></script>
 <script src="js/reports/reportsEngine.js"></script>
 <script src="js/reports/reportsPdfBuilder.js"></script>

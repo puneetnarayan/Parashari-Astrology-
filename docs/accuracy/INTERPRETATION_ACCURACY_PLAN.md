@@ -2,7 +2,7 @@
 
 ## Status
 
-Phases 1 and 2 are done (sections 2 to 4 below describe the app *before* that work).
+Phases 1 to 3 are done (sections 2 to 4 below describe the app *before* that work).
 
 - **Calculation:** 10 charts checked against PyJHora (follows Jagannatha Hora). Planets within 0.02 degrees, all D4/D7/D9
   signs and all antardasha lords match, dates within 1 day given the same year length. Date conventions: this app uses a fixed 365.25-day year;
@@ -10,6 +10,10 @@ Phases 1 and 2 are done (sections 2 to 4 below describe the app *before* that wo
 - **Decision engine** (`js/eventDecision/`, "Ask a Question" tab): marriage, property, child. On 300 random charts over 10
   years, windows cover about 8% of the period; 17% to 26% get "Unlikely" or "Not indicated" and another 13% to 15% "Not in this period".
 - **Reports** use the same verdicts for these three topics.
+- **Problem questions** (`eventDecisionProblems.js`): court case, poverty/debt, monetary loss, illness, operation. Each period
+  gets one signed score, relief minus trouble, so good and difficult periods cannot overlap. If the antardasha that brought the
+  problem is still running, relief is not counted until it ends. On 150 random charts supporting periods cover 12% to 16% of
+  10 years, and every verdict, including the unfavourable ones, occurs. Reports include these only if asked for that client.
 - **Not done:** the partner's chart is not used for child questions. Old engines for other events are still unselective.
 - **Tests:** `node --test tests/*.test.js`, `node tests/browser-check.js`, `node tests/ui-check.js`.
 - The promise cut-offs are set to plausible refusal rates on random charts. That is not evidence of accuracy; section 5 is.

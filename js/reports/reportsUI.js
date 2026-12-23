@@ -224,7 +224,7 @@ window.ReportsUI = (function () {
     }
 
     const topicFindings = E.collectTopicFindings(null, 5); // all topics, layman always evaluates all, next 5 years
-    const topics = topicFindings.filter(f => f.ok).map(f => {
+    const topics = topicFindings.filter(f => f.ok && !f.notAsked).map(f => {
       disclaimerResults.push({ label: f.topic.label, result: f.result });
       if (f.clientSummary) return { label: f.topic.label, summary: f.clientSummary, windows: f.windows, omitted: f.omitted };
       const w = f.windows[0];
@@ -299,7 +299,7 @@ window.ReportsUI = (function () {
     const topicFindings = selectedTopics.length ? E.collectTopicFindings(selectedTopics, 5) : [];
     content.topics = topicFindings.filter(f => f.ok).map(f => {
       disclaimerResults.push({ label: f.topic.label, result: f.result });
-      return { label: f.topic.label, windows: f.windows, omitted: f.omitted, verdict: f.decision ? `${f.decision.label}. ${f.decision.headline}` : null, calculationLog: f.result.calculationLog };
+      return { label: f.topic.label, windows: f.windows, omitted: f.omitted, verdict: f.notAsked ? 'Not asked for this client. Open this question in the Ask a Question tab to include it.' : f.decision ? `${f.decision.label}. ${f.decision.headline}` : null, calculationLog: f.result.calculationLog };
     });
 
     if (selectedSynthesis.has('yogaActivation')) {

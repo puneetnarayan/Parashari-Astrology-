@@ -14,6 +14,13 @@ const root = path.join(__dirname, '..'), out = process.argv[2], TYPES = { '.html
   await chart('1995-06-14', '09:20'); await p.click('#tabBtnEventDecision');
   for (const ev of ['marriage', 'property', 'child']) { await p.selectOption('[data-ed="event"]', ev);
     console.log(ev, '|', (await p.textContent('#ed-answer')).replace(/\s+/g, ' ').trim()); if (out) await p.screenshot({ path: `${out}/${ev}.png`, fullPage: true }); }
+  for (const ev of ['court', 'money', 'loss', 'illness', 'operation']) { await p.selectOption('[data-ed="event"]', ev);
+    if (ev === 'court') { await p.selectOption('[data-ed="role"]', 'defendant'); await p.fill('[data-ed="start_court"]', '2025-02-10'); }
+    if (ev === 'illness') await p.fill('[data-ed="start_illness"]', '2026-01-10');
+    if (ev === 'operation') { assert.match(await p.textContent('#ed-answer'), /Date needed/); const d = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
+      await p.fill('[data-ed="opDate1"]', d); await p.selectOption('[data-ed="bodyPart"]', '9'); }
+    const t = await p.textContent('#ed-root'); assert.doesNotMatch(t, /undefined|NaN|\[object/);
+    console.log(ev, '|', (await p.textContent('#ed-answer')).replace(/\s+/g, ' ').trim()); if (out) await p.screenshot({ path: `${out}/${ev}.png`, clip: { x: 250, y: 80, width: 980, height: 1500 }, fullPage: true }); }
   await p.selectOption('[data-ed="event"]', 'marriage'); await p.selectOption('[data-ed="maritalStatus"]', 'married'); assert.match(await p.textContent('#ed-answer'), /Does not apply/);
   await p.click('#tabBtnMarriageTiming'); await p.click('#tabMarriageTiming .ed-open-link'); assert.ok(await p.isVisible('#ed-answer'));
   await chart('2015-03-01', '12:00'); await p.click('#tabBtnDasha'); await p.click('#dashaColumnMD .dasha-lord-link'); console.log('dasha |', (await p.textContent('#dashaColumnAD tbody')).replace(/\s+/g, ' ').slice(0, 220));
@@ -28,6 +35,13 @@ const root = path.join(__dirname, '..'), out = process.argv[2], TYPES = { '.html
   const dl = p.waitForEvent('download', { timeout: 90000 }); const texts = await p.evaluate(() => [...document.querySelectorAll('#reports-root button')].map(b => b.textContent.trim()));
   await p.evaluate(() => [...document.querySelectorAll('#reports-root button')].find(b => /download|generate/i.test(b.textContent)).click());
   const file = await dl; if (out) await file.saveAs(`${out}/report.pdf`); console.log('buttons', texts, 'pdf', file.suggestedFilename());
+  const probs = () => p.evaluate(() => ReportsEngine.collectTopicFindings(['legalMatter', 'loanDebtRelief', 'healthRecovery'], 5).map(f => [f.topic.id, f.notAsked ? 'not asked' : f.clientSummary]));
+  await chart('1988-02-03', '18:40'); assert.ok((await probs()).every(x => x[1] === 'not asked'));
+  await p.evaluate(() => document.getElementById('tabBtnEventDecision').click()); for (const e of ['court', 'money', 'illness']) await p.selectOption('[data-ed="event"]', e);
+  const asked = await probs(); assert.ok(asked.every(x => x[1] && x[1] !== 'not asked')); console.log(asked.map(x => x.join(' | ')).join('\n'));
+  await p.evaluate(() => { document.getElementById('tabBtnReports').click(); [...document.querySelectorAll('#reports-root input[type=radio]')].find(x => /research/i.test(x.value)).click(); });
+  const dl2 = p.waitForEvent('download', { timeout: 90000 }); await p.evaluate(() => [...document.querySelectorAll('#reports-root button')].find(b => /generate/i.test(b.textContent)).click());
+  const f2 = await dl2; if (out) await f2.saveAs(`${out}/res.pdf`);
   await p.setViewportSize({ width: 390, height: 800 }); await p.click('#tabBtnEventDecision').catch(() => p.evaluate(() => document.getElementById('tabBtnEventDecision').click()));
   if (out) await p.screenshot({ path: `${out}/mobile.png` });
   console.log('tabs opened', n, 'errors', errs.length, errs.slice(0, 5)); await b.close(); srv.close(); process.exitCode = errs.length ? 1 : 0;
