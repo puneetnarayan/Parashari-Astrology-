@@ -145,6 +145,24 @@ The verdict is calculated once. Only the wording changes, and mellow wording mus
 | 5 | Back-testing with real cases; tune or remove rules | Measured hit rate against chance shown per event |
 | 6 | Fold the ~30 event tabs into one "Ask a question" screen; keep old tabs under Research | One question gives one answer |
 
+Phase 6 is built: question list, one-page answers, all answers at a glance, Research menu, ten more questions and a
+one-answer PDF. Phase 5 is waiting for real cases, so answers say "Not yet tested".
+
+Rules of the ten added questions (Parashari houses; cut-offs from random charts, shares are application judgement):
+
+| Question | House read | Supporting | Opposing | Significator | Varga |
+|---|---|---|---|---|---|
+| New job / job change | 10 | 2, 6, 11 | 8, 12 | Saturn | D10 |
+| Promotion | 11 (gains from position) | 5, 9, 10 | 8, 12 | Sun | D10 |
+| Own business | 7 | 3, 10, 11 | 6, 8, 12 | Mercury | D10 |
+| Property sale | 3 (12th from the 4th) | 4, 11, 12 | 8 | Mars | D4 |
+| Vehicle | 4 | 2, 9, 11 | 3, 8, 12 | Venus | D16 |
+| Inheritance | 8 | 2, 4, 11 | 6, 12 | Saturn | D12 |
+| Love relationship | 5 | 7, 11 | 6, 8, 12 | Venus | D9 |
+| Going abroad to live / to visit | 12 / 9 | 3, 7, 9 / 3, 7, 12 | 4 | Rahu | D9 |
+| Higher education | 9 | 4, 5, 11 | 8, 12 | Jupiter, Mercury | D24 |
+| Separation / divorce | 7 and 2 | 7, 2, 11, 4, 5, 9 | 6, 8, 12 | Venus | D9 |
+
 ## 8. Before real clients use it
 
 - **Privacy.** The saved-natives table is open to anyone holding the public key. That was accepted for birth data;

@@ -295,7 +295,8 @@ function liveLandings(cells, regions, arrows, cacheKey) {
 }
 
 // Faint until a planet is chosen. Native: solid line. Current: dashed line.
-function liveArrowsSvg(cells, regions, picked, cacheKey) {
+// show: true for all, or { native, now } to draw only some.
+function liveArrowsSvg(cells, regions, picked, cacheKey, show) {
   const arrows = cells.flatMap(c => c.starts).flatMap(from => liveAspectsOf(from.item).map(to => ({ from, to })));
   const ends = liveLandings(cells, regions, arrows, cacheKey), f = v => v.toFixed(2);
   const known = picked && arrows.some(a => liveKey(a.from.item) === picked);
@@ -303,8 +304,8 @@ function liveArrowsSvg(cells, regions, picked, cacheKey) {
     const { item, x, y, w, h } = a.from, end = ends[i], [mx, my] = liveCurve(x, y, end.x, end.y), on = known && liveKey(item) === picked;
     const q = Math.min((w / 2 + 1) / Math.max(1e-6, Math.abs(mx - x)), (h / 2 + 1) / Math.max(1e-6, Math.abs(my - y)), 0.8), sx = x + (mx - x) * q, sy = y + (my - y) * q;
     const len = Math.hypot(end.x - mx, end.y - my) || 1, ux = (end.x - mx) / len, uy = (end.y - my) / len, head = on ? 7 : 4.5, color = LIVE_PLANET_COLORS[item.name];
-    return { on, svg: `<g class="live-aspect${on ? ' picked' : ''}" data-from="${liveKey(item)}" data-to-sign="${a.to.signIndex}" opacity="${on ? 1 : known ? 0.07 : 0.28}"><path d="M${f(sx)} ${f(sy)} Q${f(mx)} ${f(my)} ${f(end.x - ux * head * 0.7)} ${f(end.y - uy * head * 0.7)}" fill="none" stroke="${color}" stroke-width="${on ? 1.7 : 0.8}"${item.transit ? ` stroke-dasharray="${on ? '5 3' : '3 2'}"` : ''} /><path d="M${f(end.x)} ${f(end.y)} L${f(end.x - ux * head - uy * head * 0.42)} ${f(end.y - uy * head + ux * head * 0.42)} L${f(end.x - ux * head + uy * head * 0.42)} ${f(end.y - uy * head - ux * head * 0.42)} Z" fill="${color}" /></g>` };
-  }).sort((p, q) => p.on - q.on).map(a => a.svg).join('');
+    return { on, kind: item.transit ? 'now' : 'native', svg: `<g class="live-aspect${on ? ' picked' : ''}" data-from="${liveKey(item)}" data-to-sign="${a.to.signIndex}" opacity="${on ? 1 : known ? 0.07 : 0.28}"><path d="M${f(sx)} ${f(sy)} Q${f(mx)} ${f(my)} ${f(end.x - ux * head * 0.7)} ${f(end.y - uy * head * 0.7)}" fill="none" stroke="${color}" stroke-width="${on ? 1.7 : 0.8}"${item.transit ? ` stroke-dasharray="${on ? '5 3' : '3 2'}"` : ''} /><path d="M${f(end.x)} ${f(end.y)} L${f(end.x - ux * head - uy * head * 0.42)} ${f(end.y - uy * head + ux * head * 0.42)} L${f(end.x - ux * head + uy * head * 0.42)} ${f(end.y - uy * head - ux * head * 0.42)} Z" fill="${color}" /></g>` };
+  }).filter(a => !show || show === true || show[a.kind]).sort((p, q) => p.on - q.on).map(a => a.svg).join('');
 }
 
 const LIVE_NTH = { 3: '3rd', 4: '4th', 5: '5th', 7: '7th', 8: '8th', 9: '9th', 10: '10th' };
@@ -324,13 +325,14 @@ function liveChartSvg(layout, chart, transits, options) {
   const cells = regions.map(r => (opt.scale ? liveScaleCell : livePlainCell)(r, items.filter(i => i.signIndex === r.signIndex)));
   const key = [layout, ascSign, !!opt.scale, ...items.map(i => `${i.name}${Math.round(i.longitude * 2)}/${i.text.length}`)].join();
   const middle = layout === 'south' ? `<text x="150" y="152" text-anchor="middle" fill="#999" style="font-size:7px">${transits.length ? 'Native + current planets' : 'D1 (Rasi)'}</text>` : '';
-  return `<svg class="live-chart-svg" viewBox="-2 -2 304 304" role="group" aria-label="${transits.length ? "Native planets and current planet positions, counted from the native's Ascendant" : 'D1 (Rasi) chart'}">${cells.map(c => c.base).join('')}${middle}${opt.aspects ? liveArrowsSvg(cells, regions, opt.picked, key) : ''}${cells.map(c => c.marks).join('')}</svg>`;
+  return `<svg class="live-chart-svg" viewBox="-2 -2 304 304" role="group" aria-label="${transits.length ? "Native planets and current planet positions, counted from the native's Ascendant" : 'D1 (Rasi) chart'}">${cells.map(c => c.base).join('')}${middle}${opt.aspects ? liveArrowsSvg(cells, regions, opt.picked, key, opt.aspects) : ''}${cells.map(c => c.marks).join('')}</svg>`;
 }
 
 // D1 on the Charts tab: the same drawing, native planets only.
 const livePicked = { d1: null, live: null }; // locked by a click
 const liveHover = { d1: null, live: null }; // under the mouse
-const liveShown = which => livePicked[which] || liveHover[which];
+const liveAspectShow = { native: true, now: true }; // the live chart's checkboxes
+const liveShown = which => { const k = livePicked[which] || liveHover[which]; return k && (which === 'd1' || liveAspectShow[k.split(':')[0]]) ? k : null; };
 function renderD1AspectChart() {
   const el = document.getElementById('d1AspectChart'); if (!el || !state.chart) return;
   const aspects = document.getElementById('d1AspectsToggle').checked;
@@ -359,14 +361,19 @@ function renderLiveTransitChart() {
   if (!state.chart) { el.innerHTML = ''; return; }
   if (!el.querySelector('#liveChart')) {
     el.innerHTML = `<h3>Native and current planets (live)</h3>
-      <p class="live-key"><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#c62828" /></svg> Native: <b style="color:#c62828">Ma 6°43'</b></span><span><svg width="15" height="15" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="14" fill="#fff" stroke="#9e9e9e" /><circle cx="7.5" cy="7.5" r="4" fill="#c62828" /></svg> Now in the sky: <b class="live-box" style="color:#c62828">Ma 6°43'</b></span><span><svg width="30" height="8" aria-hidden="true"><path d="M0 4H24" stroke="#555" stroke-width="1.6" /><path d="M30 4L23 1V7Z" fill="#555" /></svg> native aspect</span><span><svg width="30" height="8" aria-hidden="true"><path d="M0 4H24" stroke="#555" stroke-width="1.6" stroke-dasharray="5 3" /><path d="M30 4L23 1V7Z" fill="#555" /></svg> current aspect</span><span>R = retrograde</span><span id="liveClock"></span></p>
+      <p class="live-key"><span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#c62828" /></svg> Native: <b style="color:#c62828">Ma 6°43'</b></span><span><svg width="15" height="15" aria-hidden="true"><rect x="0.5" y="0.5" width="14" height="14" fill="#fff" stroke="#9e9e9e" /><circle cx="7.5" cy="7.5" r="4" fill="#c62828" /></svg> Now in the sky: <b class="live-box" style="color:#c62828">Ma 6°43'</b></span><span><svg width="30" height="8" aria-hidden="true"><path d="M0 4H24" stroke="#555" stroke-width="1.6" /><path d="M30 4L23 1V7Z" fill="#555" /></svg> native aspect</span><span><svg width="30" height="8" aria-hidden="true"><path d="M0 4H24" stroke="#555" stroke-width="1.6" stroke-dasharray="5 3" /><path d="M30 4L23 1V7Z" fill="#555" /></svg> transit aspect</span><span>R = retrograde</span><span id="liveClock"></span></p>
+      <div class="live-aspect-choice" role="group" aria-label="Aspect lines"><span>Aspect lines:</span>
+        <label><input type="checkbox" data-aspects="none"> No aspects</label>
+        <label><input type="checkbox" data-aspects="native"> Native aspects</label>
+        <label><input type="checkbox" data-aspects="now"> Transit aspects</label></div>
       <div id="liveChart"></div><p id="livePick" class="live-pick"></p><div id="liveReadout" class="live-readout"></div>`;
   }
-  const now = new Date(), transits = liveTransitsAt(now);
+  const now = new Date(), transits = liveTransitsAt(now), any = liveAspectShow.native || liveAspectShow.now;
+  el.querySelectorAll('[data-aspects]').forEach(x => { x.checked = x.dataset.aspects === 'none' ? !any : liveAspectShow[x.dataset.aspects]; });
   const set = (id, html) => liveSet(document.getElementById(id), html), checked = id => document.getElementById(id).checked;
   set('liveClock', now.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }));
-  set('liveChart', liveChartSvg(document.getElementById('chartLayout').value, state.chart, transits, { scale: checked('liveScaleToggle'), aspects: checked('liveAspectsToggle'), picked: liveShown('live') }));
-  set('livePick', checked('liveAspectsToggle') ? livePickText(liveShown('live'), state.chart, transits, livePicked.live) : '');
+  set('liveChart', liveChartSvg(document.getElementById('chartLayout').value, state.chart, transits, { scale: checked('liveScaleToggle'), aspects: any && liveAspectShow, picked: liveShown('live') }));
+  set('livePick', any ? livePickText(liveShown('live'), state.chart, transits, livePicked.live) : '');
   const ascSign = Math.floor(normalizeDegrees(state.chart.ascendant.longitude) / 30);
   set('liveReadout', transits.map(t => {
     const s = Math.floor(normalizeDegrees(t.longitude) / 30);
@@ -408,7 +415,13 @@ function startLiveTransitChart() {
   };
   ['click', 'keydown'].forEach(e => document.addEventListener(e, choose));
   document.getElementById('d1AspectsToggle').addEventListener('change', renderD1AspectChart);
-  ['liveScaleToggle', 'liveAspectsToggle'].forEach(id => document.getElementById(id).addEventListener('change', renderLiveTransitChart));
+  document.getElementById('liveScaleToggle').addEventListener('change', renderLiveTransitChart);
+  // "No aspects" clears the other two; unticking it brings both back.
+  document.getElementById('liveTransitOutput').addEventListener('change', e => {
+    const k = e.target.dataset.aspects; if (!k) return;
+    if (k === 'none') liveAspectShow.native = liveAspectShow.now = !e.target.checked; else liveAspectShow[k] = e.target.checked;
+    renderLiveTransitChart();
+  });
   setInterval(() => {
     const el = document.getElementById('liveTransitOutput');
     if (state.chart && !pressing && !document.hidden && el.offsetParent) renderLiveTransitChart();

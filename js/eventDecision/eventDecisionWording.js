@@ -14,10 +14,23 @@
   const line = (text, strong) => ({ text, strong: !!strong });
   NS.fmtDate = fmt;
 
-  const FULL_NOTE = { court: 'This is not legal advice.', loss: 'This is not financial advice.', child: 'This is not a fertility assessment; keep following medical advice.',
+  const SAFE = 'If there is violence or fear at home, get help now; do not wait for a better period.', SPAN = 'This says nothing about anyone\'s health or life span.';
+  const FULL_NOTE = { separation: `This is not legal advice. ${SAFE}`, inheritance: SPAN, business: 'This is not financial advice.', court: 'This is not legal advice.', loss: 'This is not financial advice.', child: 'This is not a fertility assessment; keep following medical advice.',
     illness: 'Do not delay or stop treatment because of this reading.', operation: 'Never delay an operation your doctor calls urgent because of this reading.' };
-  const CLIENT_NOTE = { court: 'Please decide with your lawyer.', loss: 'Please take financial advice before large decisions.', child: 'This is not a medical assessment. Please keep following medical advice.',
+  const CLIENT_NOTE = { separation: `Please talk to a counsellor or lawyer before any decision. ${SAFE}`, inheritance: SPAN, business: 'Please take financial advice before investing.', court: 'Please decide with your lawyer.', loss: 'Please take financial advice before large decisions.', child: 'This is not a medical assessment. Please keep following medical advice.',
     illness: 'Please keep following your doctor\'s treatment.', operation: 'Your doctor\'s advice comes first. Please do not delay an operation the doctor calls urgent.' };
+
+  // What to do about a life event. Problem questions bring their own advice.
+  const PLAN = { marriage: 'Put the main effort into meeting and settling a match in', property: 'Plan the purchase for', child: 'The best time to plan for a child is',
+    job: 'Put the main effort into applications and interviews in', promotion: 'Ask for the promotion, or take on visible work, in', business: 'Plan the launch for', sale: 'List the property and close the sale in',
+    vehicle: 'Plan the purchase for', inheritance: 'Take up papers and family talks in', love: 'Be open to meeting people in', abroad: 'Plan applications so that travel falls in', education: 'Aim for admission in' };
+  function eventAdvice(r, all) {
+    if (r.kind === 'problem' || r.code === 'na') return [];
+    if (!['yes', 'delayed'].includes(r.code) || !r.windows[0]) return all ? ['Make other plans without depending on this.'] : [];
+    const out = [`${PLAN[r.eventId]} ${span(r.windows[0])}.`];
+    if (all && r.worst && !['child', 'inheritance', 'love'].includes(r.eventId)) out.push(`Avoid fixing it between ${span(r.worst).replace(' to ', ' and ')}.`);
+    return out;
+  }
 
   // --- Full truth ---
   function full(r, st) {
@@ -25,7 +38,7 @@
     if (r.kind === 'problem') {
       const bad = r.difficult[0], b = r.began;
       if (r.now === 'difficult') lines.push(line('A difficult period is running now.')); else if (r.now === 'good') lines.push(line('A supporting period is running now.'));
-      if (!op && first) lines.push(line(`${{ court: 'First supporting period', loss: 'First gaining period', money: 'Relief first comes', illness: 'Improvement first comes' }[r.eventId]}: ${span(first)}`, true));
+      if (!op && first) lines.push(line(`${{ court: 'First supporting period', loss: 'First gaining period', money: 'Relief first comes', illness: 'Improvement first comes', separation: 'First easier period' }[r.eventId]}: ${span(first)}`, true));
       if (!op && bad) lines.push(line(r.now === 'difficult' ? `The current difficult period ends: ${fmt(bad.endDate)}.` : `Next difficult period: ${span(bad)}.`));
       if (b) lines.push(line(b.agrees ? `It began in ${b.md} / ${b.ad}, which this chart marks as troubling${b.cause.length ? ` (${b.cause.join(', ')})` : ''}.${b.blockedUntil ? ` That antardasha runs until ${fmt(b.blockedUntil)}, so earlier relief is not counted.` : ''}`
         : `It began in ${b.md} / ${b.ad}, which this chart does not mark as troubling. Check the start date and birth time; treat this reading with more caution.`));
@@ -36,10 +49,10 @@
       if (r.worst) lines.push(line(`Least favourable: ${span(r.worst)} (${r.worst.mahadasha} / ${r.worst.antardasha}).`));
     }
     if (r.later) lines.push(line(`Looking further ahead, the first supporting period is ${span(r.later)}.`));
-    if (st) lines.push(st.stable ? line(`Birth time: the answer holds if the time is off by ${st.minutes} minutes.`) : line(`Birth time matters here. ${st.changes.join(' ')}`, true));
+    if (st) lines.push(Object.assign(st.stable ? line(`Birth time: the answer holds if the time is off by ${st.minutes} minutes.`) : line(`Birth time matters here. ${st.changes.join(' ')}`, true), { birthTime: true }));
     const good = r.windows.map(w => ({ startDate: w.startDate, endDate: w.endDate, label: w.grade, tone: w.grade === 'Strong' ? 'good' : 'neutral' }));
     const bad = (r.difficult || []).map(w => ({ startDate: w.startDate, endDate: w.endDate, label: `Difficult (${w.grade.toLowerCase()})`, tone: 'bad' }));
-    return { label: r.label, headline: r.headline, lines, periods: good.concat(bad), advice: (r.advice || []).slice(), note: FULL_NOTE[r.eventId] || '' };
+    return { label: r.label, headline: r.headline, lines, periods: good.concat(bad), advice: (r.advice || []).concat(eventAdvice(r, true)), note: FULL_NOTE[r.eventId] || '' };
   }
 
   // --- Mellowed ---
@@ -63,6 +76,9 @@
       lossHigh: ['Money needs protection', 'A period with a real risk of losing money is ahead. Please keep savings safe and avoid new risks.'],
       lossSome: ['Some care needed', 'There is a period when money needs more care, though the chart can absorb some strain.'],
       lossLow: ['No major loss showing', 'No strongly risky period for money shows in the next 5 years.'],
+      sepHigh: ['The marriage needs care', 'A period of real strain on the marriage is ahead, and the bond may be seriously tested. Early help and calm decisions matter.'],
+      sepSome: ['Some strain possible', 'The marriage may go through some strain, though a break is not the likely result.'],
+      sepLow: ['No major threat showing', 'No major threat to the marriage shows in the next 5 years.'],
       recover: ['Recovery is shown', `The chart supports recovery. ${below}`],
       slow: ['Slow improvement', `Improvement is shown, but it is likely to be slow, and some effects may remain or return. ${below}`],
       noRecover: ['Recovery not clearly showing yet', `Clear recovery does not show in ${yrs}. Steady care and close contact with your doctor matter most.`],
@@ -78,14 +94,17 @@
     const [label, headline] = clientText(r), lines = [], advice = [], left = [], first = r.windows[0], op = r.eventId === 'operation';
     if (r.kind === 'problem') {
       if (!op && r.now === 'difficult') lines.push(line(`This is a demanding time${r.difficult[0] ? `, until about ${fmt(r.difficult[0].endDate)}` : ''}.`));
-      if (!op && first && r.eventId !== 'loss') lines.push(line(`${{ court: 'First supportive period', money: 'Relief first shows', illness: 'Improvement first shows' }[r.eventId]}: ${span(first)}`, true));
+      if (!op && first && r.eventId !== 'loss') lines.push(line(`${{ court: 'First supportive period', money: 'Relief first shows', illness: 'Improvement first shows', separation: 'First easier period' }[r.eventId]}: ${span(first)}`, true));
       if (r.began && r.began.blockedUntil) lines.push(line(`Relief is not expected before ${fmt(r.began.blockedUntil)}.`));
       if (r.onDate && r.onDate.state !== 'neutral') lines.push(line(`The expected decision date is ${r.onDate.state === 'good' ? '' : 'not '}in a supportive period.`));
       if (r.code === 'lose' && first) advice.push(`The best time to talk about a settlement is ${span(first)}.`);
       if (r.eventId === 'court' && r.code !== 'lose' && first) advice.push('Press for a decision in the supportive periods.');
       if (r.eventId === 'loss' && r.code !== 'lossLow') advice.push('Avoid lending, guarantees and speculation in the periods that need care.');
+      if (r.eventId === 'separation' && first) advice.push('Use the supportive periods for counselling or family mediation.');
+      if (r.eventId === 'separation' && r.code !== 'sepLow' && r.difficult.length) advice.push('Avoid final decisions made in anger in the periods that need care.');
       if (r.eventId === 'illness' && r.difficult.length) advice.push('Keep closer medical follow-up in the periods that need care.');
-    } else if (first && r.code !== 'unlikely') lines.push(line(`Most supportive period: ${span(first)}`, true));
+    } else advice.push(...eventAdvice(r, false));
+    if (r.kind !== 'problem' && first && r.code !== 'unlikely') lines.push(line(`Most supportive period: ${span(first)}`, true));
     if (r.later) lines.push(line(`Looking further ahead, the first supportive period is ${span(r.later)}.`));
     if (st && !st.stable) lines.push(line('A few minutes\' difference in birth time could change this answer. Please confirm the exact time.'));
     if (op && (r.betterDays || []).length) advice.push(`More supportive days, if the doctor agrees: ${r.betterDays.map(d => fmt(d.date)).join(', ')}.`);

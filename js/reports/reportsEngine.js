@@ -145,11 +145,13 @@ window.ReportsEngine = (function () {
   const MAX_REPORT_WINDOWS = 6;
   // Topics answered by the decision engine, so reports and the "Ask a
   // Question" tab can never disagree.
-  const DECISION_TOPICS = { marriage: 'marriage', property: 'property', childbirth: 'child', legalMatter: 'court', loanDebtRelief: 'money', healthRecovery: 'illness' };
+  const DECISION_TOPICS = { marriage: 'marriage', property: 'property', childbirth: 'child', legalMatter: 'court', loanDebtRelief: 'money', healthRecovery: 'illness',
+    jobChange: 'job', promotion: 'promotion', businessStart: 'business', propertySale: 'sale', vehiclePurchase: 'vehicle', inheritanceLegacy: 'inheritance', relationshipPartnership: 'love',
+    foreignTravel: 'abroad', higherEducation: 'education', marriageSeparationDivorce: 'separation' };
   function decisionFinding(topic, eventId, years) {
     const ui = window.EventDecisionUI, facts = ui && ui.currentFacts ? ui.currentFacts() : {};
-    const problem = !!window.EVENT_DECISION_RULES.problems[eventId];
-    // A court, money or illness verdict belongs in a report only if the client has that problem.
+    // A court, money, illness or relationship verdict belongs in a report only if it was asked for this client.
+    const problem = !!window.EVENT_DECISION_RULES.problems[eventId] || eventId === 'love';
     if (problem && !(ui && ui.askedAbout(eventId))) return { topic, ok: true, notAsked: true, windows: [], omitted: 0, result: { calculationLog: [] } };
     const bundle = { chart: state.chart, dasha: state.dasha, shadbala: state.shadbala, ashtakvarga: computeAshtakvarga(state.chart.planets, state.chart.ascendant.longitude) };
     const opts = { from: new Date(), years: ui ? ui.yearsFor(eventId) : years };
