@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert'), load = requi
 const now = Date.UTC(2026, 11, 1), from = new Date(now), DAY = 864e5, YEAR = 365.25 * DAY, ED = app.EventDecision, opts = { from, years: 10 };
 const bundles = load.randomBirths(150, 11, now).map(([d, a, b]) => ED.buildBundle(d, a, b)), iso = t => new Date(t).toISOString().slice(0, 10);
 const tally = (id, facts, t, each) => { const n = {}; bundles.forEach((b, i) => { const r = ED.evaluate(b, id, facts, opts); n[r.code] = (n[r.code] || 0) + 1; if (each) each(r, i); }); t.diagnostic(`${id} ${JSON.stringify(n)}`); return n; };
-for (const [id, codes] of [['court', ['win', 'even', 'lose']], ['money', ['relief', 'partial', 'noRelief']], ['loss', ['lossHigh', 'lossSome', 'lossLow']], ['illness', ['recover', 'slow', 'noRecover']]])
+for (const [id, codes] of [['court', ['win', 'even', 'lose']], ['money', ['relief', 'partial', 'noRelief']], ['loss', ['lossHigh', 'lossSome', 'lossLow']], ['illness', ['recover', 'slow', 'noRecover']], ['separation', ['sepHigh', 'sepSome', 'sepLow']]])
   test(`${id}: every verdict occurs, periods are selective and never overlap`, t => {
     let cov = 0;
     const n = tally(id, {}, t, r => { cov += r.coverage / bundles.length;

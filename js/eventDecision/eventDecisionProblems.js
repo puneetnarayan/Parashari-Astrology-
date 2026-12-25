@@ -104,6 +104,12 @@
     } else if (id === 'money' || id === 'loss') {
       v = 0.7 * part('Savings (2nd house)', 0.65 * both(2, '') + 0.35 * house(2, '')) * 0.65 + 0.7 * part('Income (11th house)', 0.65 * both(11, '') + 0.35 * house(11, '')) * 0.65
         + 0.1 * part('Jupiter', take(P.planetStrength(cx, 'Jupiter', cx.asc), ''));
+    } else if (id === 'separation') {
+      const D9 = n => NS.vargaDignity(cx, n, 'D9'), bond = part('The marriage bond (7th house)', 0.6 * both(7, '') + 0.4 * house(7, ''));
+      const fam = part('Family life (2nd house)', 0.6 * both(2, '') + 0.4 * house(2, '')), ven = part('Venus', take(P.planetStrength(cx, 'Venus', cx.asc), ''));
+      const l7 = P.lordOf(cx.asc + 6), d9 = part('D9 chart (Venus and the 7th lord)', (D9('Venus') + D9(l7)) / 2);
+      if (d9 >= 0.3) good.push('Venus and the 7th lord are strong in D9'); if (d9 <= -0.3) bad.push('Venus and the 7th lord are weak in D9');
+      v = 0.45 * bond + 0.15 * fam + 0.2 * ven + 0.2 * d9;
     } else {
       const body = part('Body and vitality (1st house)', 0.7 * both(1, '') + 0.3 * house(1, ''));
       const lum = part('Sun and Moon', (take(P.planetStrength(cx, 'Sun', cx.asc), '') + take(P.planetStrength(cx, 'Moon', cx.asc), '')) / 2);
@@ -183,6 +189,7 @@
 
   const VERDICT = {
     win: ['Win indicated', 'good'], even: ['Could go either way', 'neutral'], lose: ['Loss indicated', 'bad'],
+    na: ['Does not apply', 'neutral'], sepHigh: ['Separation risk indicated', 'bad'], sepSome: ['Strain, but it can hold', 'neutral'], sepLow: ['No major break indicated', 'good'],
     relief: ['Yes, it will end', 'good'], partial: ['Temporary relief only', 'neutral'], noRelief: ['No relief in this period', 'bad'],
     lossHigh: ['Loss is indicated', 'bad'], lossSome: ['Some risk', 'neutral'], lossLow: ['No major loss indicated', 'good'],
     recover: ['Recovery indicated', 'good'], slow: ['Slow or incomplete recovery', 'neutral'], noRecover: ['No clear recovery in this period', 'bad'],
@@ -192,9 +199,10 @@
   NS.evaluateProblem = function (bundle, id, facts, opts) {
     const dom = domain(id), birth = +bundle.chart.birthUtc, from = +(opts.from || new Date()), years = opts.years || 10, to = from + years * YEAR;
     const base = { eventId: id, kind: 'problem', event: dom, facts, years, from: new Date(from), horizonEnd: new Date(to), windows: [], difficult: [], notes: [], advice: [], betterDays: [] };
+    const finish = (code, extra) => Object.assign(base, { code, label: VERDICT[code][0], tone: VERDICT[code][1] }, extra);
+    if (id === 'separation' && ['single', 'divorced', 'widowed'].includes(facts.maritalStatus)) return finish('na', { headline: 'The client is not married at present, so this question does not apply.' });
     const cx = P.context(bundle), role = roles(cx, dom, facts), nat = natal(cx, id, dom);
     base.natal = nat; base.roles = role;
-    const finish = (code, extra) => Object.assign(base, { code, label: VERDICT[code][0], tone: VERDICT[code][1] }, extra);
     if (id === 'operation') return evaluateOperation(cx, dom, role, nat, facts, base, from, finish);
 
     const segs = series(cx, dom, role, from, to), minGood = facts.duration === 'chronic' ? 90 : 30;
@@ -243,6 +251,13 @@
       const code = !ahead.length ? 'lossLow' : (severe && nat.level !== 'high') || nat.level === 'low' ? 'lossHigh' : 'lossSome';
       if (ahead.length) tip('Avoid lending, guarantees, speculation and large commitments in the difficult periods below.');
       return finish(code, { headline: { lossLow: 'No strongly loss-making period falls in the next 5 years.', lossSome: 'There is a loss-making period ahead, but the birth chart can absorb it.', lossHigh: 'A loss-making period is ahead and the birth chart gives little protection against it.' }[code] });
+    }
+    if (id === 'separation') {
+      const ahead = base.difficult.filter(w => +w.startDate < from + Math.min(years, 5) * YEAR), severe = ahead.some(w => w.grade === 'Severe');
+      const code = !ahead.length ? (nat.level === 'low' ? 'sepSome' : 'sepLow') : nat.level === 'low' || (severe && nat.level === 'mid') ? 'sepHigh' : severe || nat.level === 'mid' ? 'sepSome' : 'sepLow';
+      if (code !== 'sepLow' && bad) tip('Avoid final decisions and legal steps taken in anger during the difficult periods below.');
+      if (first) tip('Use the supporting periods below for counselling, family mediation or a settled agreement.');
+      return finish(code, { headline: { sepLow: 'The marriage is not strongly threatened in the next 5 years.', sepSome: ahead.length ? 'The marriage comes under strain, but separation is not the likely result.' : 'The bond is weak in the birth chart, but no strongly difficult period falls in the next 5 years.', sepHigh: 'The bond is weak in the birth chart and a period of serious conflict is ahead: separation is a real possibility.' }[code] });
     }
     if (id === 'money') {
       const code = !first ? 'noRelief' : nat.level === 'low' ? 'partial' : 'relief';

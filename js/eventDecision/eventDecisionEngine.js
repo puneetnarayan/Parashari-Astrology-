@@ -283,7 +283,13 @@ window.EventDecision = (function () {
       if (now > maxAge) return { stop: `At age ${Math.floor(now)} a childbirth prediction does not apply.` };
       return { minAge: sex === 'Male' ? 21 : 18, maxAge, note: sex ? null : 'Sex not given: childbearing age was limited to 18-50.' };
     }
-    return { minAge: 18, maxAge: 95, note: null };
+    const ev = R().events[eventId], maxAge = ev.maxAge || 95;
+    if (eventId === 'love' && facts.maritalStatus === 'married') return { stop: 'The client is married, so a new relationship is not read. For trouble in the marriage, open the separation question.' };
+    if (eventId === 'promotion' && ['unemployed', 'business'].includes(facts.work)) return { stop: 'A promotion needs a job. Open the new job or business question instead.' };
+    if (eventId === 'business' && facts.work === 'business') return { stop: 'The client already runs a business.' };
+    if (eventId === 'sale' && facts.owns === 'no') return { stop: 'The client does not own a property to sell.' };
+    if (now > maxAge) return { stop: `At age ${Math.floor(now)} this question does not apply.` };
+    return { minAge: ev.minAge === undefined ? 18 : ev.minAge, maxAge, note: null };
   }
 
   const VERDICTS = {
@@ -307,11 +313,13 @@ window.EventDecision = (function () {
     if (app.note) base.notes.push(app.note);
 
     const childNo = eventId === 'child' ? clamp((Number(facts.children) || 0) + 1, 1, 4) : 1;
-    const house = eventId === 'child' ? [5, 7, 9, 11][childNo - 1] : ev.house;
+    const visit = eventId === 'abroad' && facts.purpose === 'visit' ? ev.visit : null;
+    const house = eventId === 'child' ? [5, 7, 9, 11][childNo - 1] : (visit || ev).house;
+    if (eventId === 'abroad') base.notes.push(visit ? 'A visit is read from the 9th house (long journeys).' : 'Living abroad is read from the 12th house (away from home).');
     if (childNo > 1) base.notes.push(`Child number ${childNo} is read from the ${ordinal(house)} house.`);
     if (eventId === 'marriage' && (facts.maritalStatus === 'divorced' || facts.maritalStatus === 'widowed')) base.notes.push('Remarriage is read from the 7th house, as for a first marriage. Schools differ on this.');
     const karakas = facts.sex === 'Female' && ev.karakasFemale ? ev.karakasFemale : ev.karakas;
-    let support = ev.support.filter(h => h !== house), contrary = ev.contrary.filter(h => h !== house);
+    let support = (visit || ev).support.filter(h => h !== house), contrary = ev.contrary.filter(h => h !== house);
     if (eventId === 'property' && facts.funding === 'loan') { support = support.concat(6); base.notes.push('Buying with a loan: the 6th house (borrowing) is counted as support.'); }
 
     const cx = context(bundle);
@@ -327,7 +335,8 @@ window.EventDecision = (function () {
     const hEnd = Math.min(+base.horizonEnd, hiAge), far = Math.min(from + R().maxLookaheadYears * YEAR, hiAge);
     if (lo >= hEnd) return finish('notNow', { headline: `The client will be below age ${app.minAge} for this whole period.` });
     const near = scan(cx, sig, house, lo, hEnd);
-    const ranked = near.windows.slice().sort((a, b) => b.score - a.score || a.startDate - b.startDate);
+    const strong = w => (w.grade === 'Strong' ? 1 : 0);
+    const ranked = near.windows.slice().sort((a, b) => (ev.soonest ? strong(b) - strong(a) : b.score - a.score) || a.startDate - b.startDate);
     base.windows = ranked.map(w => explainWindow(cx, sig, house, w));
     base.earliest = base.windows.reduce((a, b) => (!a || b.startDate < a.startDate ? b : a), null);
     base.coverage = near.windows.reduce((s, w) => s + (w.endDate - w.startDate), 0) / (hEnd - lo);
@@ -365,6 +374,9 @@ window.EventDecision = (function () {
     });
     return { minutes: m, stable: !changes.length, changes };
   };
+
+  // A planet's dignity in a divisional chart, -1..+1.
+  NS.vargaDignity = (cx, name, key) => { const p = vargaView(cx, key).pos[name]; return dignityScore(name, p.s, p.deg, false)[0]; };
 
   // Shared building blocks for eventDecisionProblems.js.
   NS.parts = { signIdx, influences, houseFrom, lordOf, clamp, context, planetStrength, houseStrength, transitSigns, DAY, YEAR };

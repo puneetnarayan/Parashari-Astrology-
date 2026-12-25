@@ -14,11 +14,13 @@ window.EventDecisionUI = (function () {
 
   // Questions by area, with the words that find them in the search box.
   const GROUPS = [
-    ['Family', { marriage: 'marry married wedding wife husband spouse remarriage remarry shaadi vivah', child: 'children baby pregnancy pregnant conceive birth kids santan' }],
-    ['Home', { property: 'home flat apartment land plot buy buying own purchase makaan' }],
-    ['Money', { money: 'debt loan poverty poor emi financial finance problems trouble relief repay clear cleared', loss: 'lose losing losses fraud theft cheated investment speculation shares financial finance' }],
+    ['Family', { marriage: 'marry married wedding wife husband spouse remarriage remarry shaadi vivah', child: 'children baby pregnancy pregnant conceive birth kids santan', love: 'boyfriend girlfriend partner romance affair dating relation', separation: 'divorce divorced breakup break separate separated talaq husband wife marital trouble problems' }],
+    ['Work', { job: 'employment work career service interview employer change switch naukri', promotion: 'promoted raise increment appraisal rise career', business: 'startup company shop trade self employed entrepreneur' }],
+    ['Home and vehicle', { property: 'home flat apartment land plot buy buying own purchase makaan', sale: 'sell selling sold house flat land home plot', vehicle: 'car bike scooter motorcycle auto buy buying purchase gaadi' }],
+    ['Money', { money: 'debt loan poverty poor emi financial finance problems trouble relief repay clear cleared', loss: 'lose losing losses fraud theft cheated investment speculation shares financial finance', inheritance: 'inherit legacy will ancestral family settlement estate' }],
     ['Legal', { court: 'legal lawsuit litigation judge police dispute trial verdict lawyer mukadma' }],
-    ['Health', { illness: 'disease sick sickness health cure cured recovery recover ill bimari', operation: 'surgery surgeon surgical hospital' }]
+    ['Health', { illness: 'disease sick sickness health cure cured recovery recover ill bimari', operation: 'surgery surgeon surgical hospital' }],
+    ['Travel and study', { abroad: 'foreign visa travel overseas immigration migrate settle country trip', education: 'study college university degree admission exam masters phd course education' }]
   ];
   const STOP = new Set('a an and any at be by can case date do does for from get go going happen have how i if in is it me my of on or our over should success successful the there this to we what when which will with you your end ends ahead pass well'.split(' '));
   const eventOf = id => window.EVENT_DECISION_RULES.events[id] || window.EVENT_DECISION_RULES.problems[id];
@@ -41,9 +43,13 @@ window.EventDecisionUI = (function () {
     const date = (key, label) => f.push(`<label>${label}<input type="date" data-ed="${key}" value="${esc(facts[key] || '')}"></label>`);
     if (eventId !== 'operation') f.push(yearsSelect());
     if (eventId === 'marriage' || eventId === 'child') f.push(select('sex', 'Sex', facts.sex, [['', 'Not given'], ['Female', 'Female'], ['Male', 'Male']]));
-    if (eventId === 'marriage') f.push(select('maritalStatus', 'Marital status', facts.maritalStatus, [['', 'Not given'], ['single', 'Never married'], ['married', 'Married'], ['divorced', 'Divorced'], ['widowed', 'Widowed']]));
+    if (['marriage', 'love', 'separation'].includes(eventId)) f.push(select('maritalStatus', 'Marital status', facts.maritalStatus, [['', 'Not given'], ['single', 'Never married'], ['married', 'Married'], ['divorced', 'Divorced'], ['widowed', 'Widowed']]));
     if (eventId === 'child') f.push(select('children', 'Children already born', facts.children, [['', 'None'], ['1', '1'], ['2', '2'], ['3', '3 or more']]));
     if (eventId === 'property') f.push(select('funding', 'Payment', facts.funding, [['', 'Not given'], ['own', 'Own funds'], ['loan', 'With a loan']]));
+    if (eventId === 'promotion' || eventId === 'business') f.push(select('work', 'Client is now', facts.work, [['', 'Not given'], ['employed', 'In a job'], ['unemployed', 'Not working'], ['business', 'In business']]));
+    if (eventId === 'sale') f.push(select('owns', 'Owns a property', facts.owns, [['', 'Not given'], ['yes', 'Yes'], ['no', 'No']]));
+    if (eventId === 'abroad') f.push(select('purpose', 'Purpose', facts.purpose, [['', 'To live, work or study'], ['visit', 'A visit']]));
+    if (eventId === 'separation') date('start_separation', 'Trouble began');
     if (eventId === 'court') { f.push(select('role', 'Client is the', facts.role, [['', 'Not given'], ['plaintiff', 'Person who filed'], ['defendant', 'Defendant / accused']])); date('start_court', 'Case began'); date('decisionDate', 'Decision expected'); }
     if (eventId === 'money') date('start_money', 'Trouble began');
     if (eventId === 'illness') { date('start_illness', 'Illness began'); f.push(select('duration', 'Type', facts.duration, [['', 'Recent'], ['chronic', 'Long-term']])); }
@@ -91,6 +97,7 @@ window.EventDecisionUI = (function () {
       `<tr class="quality-${d.grade === 'Favourable' ? 'good' : d.grade === 'Mixed' ? 'neutral' : 'bad'}"><td>${fmt(d.date)}</td><td>${d.grade}</td><td>${d.good.length ? list(d.good) : 'None found'}</td><td>${d.bad.length ? list(d.bad) : 'None found'}</td></tr>`).join('')}</tbody></table></div>`;
   }
   function problemBody(r) {
+    if (r.code === 'na') return '';
     const op = r.eventId === 'operation', n = r.natal;
     const parts = n.parts.map(p => { const [t, c] = word(p.v), flip = { good: 'bad', bad: 'good', neutral: 'neutral' }; return `<tr class="quality-${p.against ? flip[c] : c}"><td>${esc(p.name)}</td><td>${t}</td></tr>`; }).join('');
     return `
@@ -157,8 +164,8 @@ window.EventDecisionUI = (function () {
     if (glance.key !== key) {
       const bundle = makeBundle(), opts = { from: new Date(), years };
       glance = { key, rows: GROUPS.flatMap(([, g]) => Object.keys(g)).map(id => {
-        const r = window.EventDecision.evaluate(bundle, id, facts, opts), t = window.EventDecision.wording(r, level, null), w = id === 'loss' ? r.difficult[0] : r.windows[0] || r.later;
-        return { id, problem: r.kind === 'problem', tone: t.tone, label: t.label, when: r.code === 'needsDate' ? 'Open to add the date' : id === 'operation' ? `${r.dates.length} date(s) read` : w ? `${id === 'loss' ? 'Take care: ' : ''}${fmt(w.startDate)} to ${fmt(w.endDate)}${w === r.later ? ' (later)' : ''}` : 'None shown' };
+        const r = window.EventDecision.evaluate(bundle, id, facts, opts), t = window.EventDecision.wording(r, level, null), care = id === 'loss' || id === 'separation', w = care ? r.difficult[0] : r.windows[0] || r.later;
+        return { id, problem: r.kind === 'problem', tone: t.tone, label: t.label, when: r.code === 'needsDate' ? 'Open to add the date' : id === 'operation' ? `${r.dates.length} date(s) read` : w ? `${care ? 'Take care: ' : ''}${fmt(w.startDate)} to ${fmt(w.endDate)}${w === r.later ? ' (later)' : ''}` : r.code === 'na' ? '' : 'None shown' };
       }) };
     }
     const rows = problem => glance.rows.filter(x => x.problem === problem).map(x => `<tr class="quality-${x.tone}"><td><button type="button" class="ed-link" data-ask="${x.id}">${esc(eventOf(x.id).question)}</button></td><td>${esc(x.label)}</td><td>${esc(x.when)}</td></tr>`).join('');
@@ -182,10 +189,27 @@ window.EventDecisionUI = (function () {
     const r = window.EventDecision.evaluate(bundle, eventId, facts, opts), st = window.EventDecision.stability(bundle, eventId, facts, opts);
     asked.add(eventId);
     const text = window.EventDecision.wording(r, level, st);
-    root.innerHTML = `<p><button type="button" id="ed-back">&larr; All questions</button></p><h3 class="ed-title" id="ed-title" tabindex="-1">${esc(eventOf(eventId).question)}</h3><p>Chart: born ${esc(born())}</p>` + form() + answerBox(text) + (level === 'client' ? clientBody(text)
+    root.innerHTML = `<p><button type="button" id="ed-back">&larr; All questions</button> <button type="button" data-ed-pdf="client">PDF for the client</button> <button type="button" data-ed-pdf="full">PDF with full truth</button> <span id="ed-pdf-msg" role="status"></span></p><h3 class="ed-title" id="ed-title" tabindex="-1">${esc(eventOf(eventId).question)}</h3><p>Chart: born ${esc(born())}</p>` + form() + answerBox(text) + (level === 'client' ? clientBody(text)
       : (r.kind === 'problem' ? problemBody(r) : `${windowsTable(r)}${doBlock(text.advice)}${promiseBlock(r)}${significatorBlock(r)}`) + sureBlock(r, text) + leftOutBlock(window.EventDecision.wording(r, 'client', st)));
+    root.querySelectorAll('[data-ed-pdf]').forEach(b => b.addEventListener('click', async () => {
+      const msg = root.querySelector('#ed-pdf-msg'); msg.textContent = 'Preparing the PDF…';
+      try { await UI.answerPdf(r, st, b.dataset.edPdf === 'full'); msg.textContent = 'PDF downloaded.'; }
+      catch (e) { console.error(e); msg.textContent = `The PDF could not be made: ${e.message}`; }
+    }));
     root.querySelector('#ed-back').addEventListener('click', () => { eventId = null; query = ''; UI.render(); root.querySelector('#ed-search').focus(); });
   }
+  // One answer as a short PDF. The name is printed only when the Natives form holds this same birth.
+  UI.answerPdf = async function (r, st, full) {
+    const val = id => document.getElementById(id).value.trim(), B = window.ReportsPdfBuilder, c = state.chart;
+    const same = val('snBirthDate') === val('birthLocalDate') && val('snBirthTime').slice(0, 5) === val('birthLocalTime').slice(0, 5) && val('snBirthDate');
+    const name = same ? val('snName') : '', south = document.getElementById('chartLayout').value === 'south', asc = c.ascendant.longitude;
+    await B.load();
+    const doc = await B.buildAnswerPdf({ question: eventOf(r.eventId).question, answer: window.EventDecision.wording(r, full ? 'full' : 'client', st), full, years: r.years, dates: r.dates,
+      evidence: full ? r.promise || r.natal || null : null, notes: full ? r.notes : [], rows: [...(name ? [['Name', name]] : []), ['Born', born()], ['Ascendant / Moon sign', `${SIGNS[Math.floor(asc / 30)]} / ${SIGNS[Math.floor(c.planets.find(p => p.name === 'Moon').longitude / 30)]}`]],
+      chartHtml: south ? renderSouthIndianChart('D1 (Rasi)', buildD1ChartData(c.planets, asc)) : renderNorthIndianChart('D1 (Rasi)', buildD1NorthIndian(c.planets, asc)) });
+    B.download(doc, `Answer-${full ? 'FullTruth-' : ''}${r.eventId}-${(name || 'Client').replace(/[^a-z0-9]+/gi, '-')}-${new Date().toISOString().slice(0, 10)}.pdf`);
+    return doc;
+  };
   function ask(id) {
     eventId = id; UI.render();
     const t = document.getElementById('ed-title'); if (t) { t.focus({ preventScroll: true }); if (t.getBoundingClientRect().top < 0) t.scrollIntoView(); }

@@ -170,14 +170,14 @@ window.ReportsPdfBuilder = (function () {
   // {title, html} item for a lone chart (e.g. Layman's D1), or two for a
   // pair (e.g. D1+D9, or any two divisional charts sharing a page). Falls
   // back to a text note per-item if rasterization is unavailable/fails.
-  async function addChartImagePair(doc, items, y) {
+  async function addChartImagePair(doc, items, y, maxHeight) {
     const pageWidth = doc.internal.pageSize.getWidth();
     const leftMargin = 14;
     const usableWidth = pageWidth - leftMargin * 2;
     const gutter = 10;
     const n = items.length;
     const colWidth = n === 2 ? (usableWidth - gutter) / 2 : usableWidth;
-    const maxHeightMm = 115;
+    const maxHeightMm = maxHeight || 115;
 
     const imgs = await Promise.all(items.map(it => renderChartHtmlToImage(it.html)));
     const boxes = imgs.map(img => {
@@ -295,7 +295,7 @@ window.ReportsPdfBuilder = (function () {
     doc.setFont(undefined, 'bold'); doc.text(`${t.label}: ${a.label}`, 14, y); doc.setFont(undefined, 'normal'); y += 5.5;
     y = addParagraph(doc, a.headline, y);
     a.lines.forEach(l => { y = addParagraph(doc, l.text, y); });
-    if (a.periods.length) y = addTable(doc, ['Period', `Reading (next ${t.years} years)`], a.periods.map(p => [fmtDate(p.startDate) + ' – ' + fmtDate(p.endDate), coloredCell(p.label, toneHex(p.tone))]), y);
+    if (a.periods.length) y = addTable(doc, ['Period', `Reading (next ${t.years} years)`], a.periods.map(p => [`${window.EventDecision.fmtDate(p.startDate)} to ${window.EventDecision.fmtDate(p.endDate)}`, coloredCell(p.label, toneHex(p.tone))]), y);
     if (t.evidence && t.dates && t.dates.length) y = addOperationDates(doc, t.dates, y);
     a.advice.forEach(x => { y = addParagraph(doc, '• ' + x, y); });
     if (t.evidence && t.evidence.bad.length) y = addParagraph(doc, 'Against: ' + t.evidence.bad.join('; ') + '.', y);
@@ -303,6 +303,22 @@ window.ReportsPdfBuilder = (function () {
     if (a.note) y = addParagraph(doc, a.note, y);
     return y + 2;
   }
+
+  // ---------------------------------------------------------------
+  // ONE ANSWER from the Ask a Question tab, on one or two pages
+  // ---------------------------------------------------------------
+  NS.buildAnswerPdf = async function (c) {
+    const jsPDF = getJsPDF(); if (!jsPDF) throw new Error('jsPDF library is not loaded.');
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    doc.setFontSize(16); doc.setFont(undefined, 'bold'); doc.text(c.question, 14, 20); doc.setFont(undefined, 'normal'); doc.setFontSize(10);
+    let y = addTable(doc, ['Client', ''], c.rows.concat([['Prepared on', window.EventDecision.fmtDate(new Date())]]), 26);
+    y = await addChartImagePair(doc, [{ title: '', html: c.chartHtml }], y - 4, 80);
+    y = addAnswer(doc, { label: 'Answer', answer: c.answer, years: c.years, evidence: c.evidence, dates: c.dates }, y);
+    (c.notes || []).forEach(n => { y = addParagraph(doc, `Assumption: ${n}`, y); });
+    addParagraph(doc, c.full ? 'Not yet tested: no hit rate has been measured against real past cases.' : 'This is astrological guidance, not a certainty.', y);
+    if (c.full) stampFullTruth(doc);
+    return doc;
+  };
 
   // ---------------------------------------------------------------
   // LAYMAN REPORT

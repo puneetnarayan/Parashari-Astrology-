@@ -67,6 +67,7 @@
   #liveTransitOutput { margin-top: 20px; }
   .d1-large { flex: 0 1 600px; min-width: min(100%, 320px); }
   [data-pick] { cursor: pointer; }
+  .live-aspect-choice { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; }
   g[data-pick]:focus { outline: none; }
   g[data-pick]:focus-visible { outline: 1.5px solid #1565c0; }
   button.live-box { font: inherit; color: inherit; }
@@ -474,7 +475,6 @@
   </label>
   <label><input type="checkbox" id="liveScaleToggle" checked> Show degree scale in live chart</label>
   <label><input type="checkbox" id="d1AspectsToggle" checked> Show aspects (drishti) in D1</label>
-  <label><input type="checkbox" id="liveAspectsToggle" checked> Show aspects (drishti) in live chart</label>
 </div>
 <div class="vedic-chart-container" id="chartsOutput"></div>
 <div id="liveTransitOutput"></div>
@@ -901,11 +901,13 @@
 
 <div class="tab-panel" id="tabPromotionTiming">
   <h2>Promotion Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="promotion">Ask a Question</a>.</div>
   <div id="pt-root"></div>
 </div>
 
 <div class="tab-panel" id="tabJobChangeTiming">
   <h2>Job Change Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="job">Ask a Question</a>.</div>
   <div id="jc-root"></div>
 </div>
 
@@ -928,6 +930,7 @@
 
 <div class="tab-panel" id="tabForeignTravelTiming">
   <h2>Foreign Travel / Foreign Settlement Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="abroad">Ask a Question</a>.</div>
   <div id="ft-root"></div>
 </div>
 
@@ -938,16 +941,19 @@
 
 <div class="tab-panel" id="tabBusinessStartTiming">
   <h2>Business Start Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="business">Ask a Question</a>.</div>
   <div id="bus-root"></div>
 </div>
 
 <div class="tab-panel" id="tabHigherEducationTiming">
   <h2>Higher Education / Degree Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="education">Ask a Question</a>.</div>
   <div id="edu-root"></div>
 </div>
 
 <div class="tab-panel" id="tabVehiclePurchaseTiming">
   <h2>Vehicle Purchase Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="vehicle">Ask a Question</a>.</div>
   <div id="veh-root"></div>
 </div>
 
@@ -979,11 +985,13 @@
 
 <div class="tab-panel" id="tabPropertySaleTiming">
   <h2>Property Sale Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="sale">Ask a Question</a>.</div>
   <div id="psale-root"></div>
 </div>
 
 <div class="tab-panel" id="tabInheritanceLegacyTiming">
   <h2>Inheritance / Legacy Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="inheritance">Ask a Question</a>.</div>
   <div id="inherit-root"></div>
 </div>
 
@@ -1005,6 +1013,7 @@
 
 <div class="tab-panel" id="tabMarriageSeparationDivorceTiming">
   <h2>Marriage Separation / Divorce Timing</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="separation">Ask a Question</a>.</div>
   <div id="msd-root"></div>
 </div>
 
@@ -1061,6 +1070,7 @@
 
 <div class="tab-panel" id="tabRelationshipPartnershipTiming">
   <h2>Relationship / Partnership Start Timing &amp; Love &amp; Relationship Timeline</h2>
+  <div class="output-box pastel-yellow">Research view. This tab lists every loosely matching period, so most dates appear. For a verdict, use <a href="#" class="ed-open-link" data-ed-event="love">Ask a Question</a>.</div>
   <div id="relpart-root"></div>
 </div>
 
@@ -1081,7 +1091,7 @@
 
 <!-- Built from js/scripts.json by "npm run bundle". To add a script, edit that list and rebuild. -->
 <script defer src="bundle/login.js?v=03f643f95245"></script>
-<script defer src="bundle/app.js?v=3cbd821f6d43"></script>
+<script defer src="bundle/app.js?v=100742ebab1e"></script>
 <script type="module" src="js/swissephBridge.js"></script>
 <link rel="prefetch" id="pdfTools" as="script" href="bundle/pdf.js?v=2bad727f0b27">
 </body>

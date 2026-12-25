@@ -6,10 +6,12 @@ const bundles = load.randomBirths(120, 23, now).map(([d, a, b]) => ED.buildBundl
 const KEEPS = { na: /does not apply/, denied: /does not show/, unlikely: /limited/, notNow: /not showing/, delayed: /longer than hoped/, yes: /supports/,
   win: /Your side has the advantage/, even: /open/, lose: /other side looks stronger/, relief: /easing/, partial: /pressure can return/, noRelief: /likely to continue/,
   lossHigh: /real risk of losing money/, lossSome: /needs more care/, lossLow: /No strongly risky/, recover: /supports recovery/, slow: /likely to be slow.*may remain or return/, noRecover: /recovery does not show/,
+  sepHigh: /seriously tested/, sepSome: /some strain/, sepLow: /No major threat/,
   opGood: /is supportive/, opMixed: /only partly supportive/, opBad: /not a supportive/, needsDate: /date is needed/ };
 const FORBIDDEN = /\b(death|die|dies|fatal|longevity|maraka|son|daughter|boy|girl)\b/i;
 const CASES = [['marriage', { sex: 'Female' }], ['marriage', { maritalStatus: 'married' }], ['property', {}], ['child', { sex: 'Female' }], ['court', { role: 'defendant', start_court: '2025-03-01', decisionDate: '2027-06-01' }], ['money', { start_money: '2024-05-01' }],
-  ['loss', {}], ['illness', { start_illness: '2026-06-01' }], ['operation', { opDate1: '2026-12-20', opDate2: '2027-01-12' }], ['operation', { urgency: 'urgent' }], ['operation', {}]];
+  ['loss', {}], ['illness', { start_illness: '2026-06-01' }], ['operation', { opDate1: '2026-12-20', opDate2: '2027-01-12' }], ['operation', { urgency: 'urgent' }], ['operation', {}],
+  ['separation', { start_separation: '2026-05-01' }], ...['job', 'promotion', 'business', 'sale', 'vehicle', 'inheritance', 'love', 'abroad', 'education'].map(id => [id, {}])];
 const seen = {};
 CASES.forEach(([id, facts], n) => test(`${id} ${JSON.stringify(facts)}: same meaning in both wordings`, () => {
   bundles.forEach((b, i) => {
