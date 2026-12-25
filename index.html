@@ -45,7 +45,9 @@
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
   @media (max-width: 700px) {
-    .sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; background: #fff; }
+    .sidebar { position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; background: #fff; overflow-y: auto; }
+    .sidebar.collapsed { bottom: auto; border: 0; background: none; }
+    h1, #engineStatusBadge { margin-left: 32px; }
     .sidebar:not(.collapsed) { box-shadow: 2px 0 8px rgba(0,0,0,0.15); }
   }
 
@@ -303,6 +305,19 @@
   .ed-form { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; margin: 10px 0; }
   .ed-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
   .ed-form select, .ed-form input { min-width: 150px; min-height: 36px; }
+  .nav-group > summary { cursor: pointer; padding: 8px 10px; border-radius: 6px; background: #e8f1fa; border: 1px solid #c4d8ec; font-size: 0.92em; color: #2c3e50; }
+  .nav-research > summary { font-weight: bold; }
+  .nav-group > .nav-group { margin: 6px 0 0 6px; }
+  .nav-group > .tab-button { margin-top: 6px; }
+  .ed-search { display: flex; flex-direction: column; gap: 4px; max-width: 420px; }
+  .ed-search input { min-height: 38px; padding: 4px 10px; border: 1px solid #a9c6e8; border-radius: 6px; font: inherit; }
+  .ed-groups { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+  .ed-group { flex: 1 1 260px; background: #f3f8fd; border: 1px solid #d5e4f2; border-radius: 8px; padding: 10px 14px; }
+  .ed-group h3 { margin: 0 0 6px; font-size: 0.95em; }
+  .ed-q { display: block; width: 100%; text-align: left; margin-top: 6px; min-height: 40px; }
+  .ed-link { font-size: 1em; background: none; border: 0; padding: 4px 0; text-align: left; color: #0b5394; text-decoration: underline; }
+  .ed-link:hover { background: none; }
+  .ed-title { font-size: 1.3em; margin: 6px 0; outline: none; }
   .ed-verdict { font-size: 1.5em; font-weight: 700; padding: 4px 12px; border-radius: 6px; display: inline-block; }
   .ed-table-wrap { overflow-x: auto; }
   /* Login */
@@ -339,29 +354,46 @@
   <button class="tab-button active" id="tabBtnMain" data-tab="tabMain">Chart &amp; Analysis</button>
   <button class="tab-button" id="tabBtnEventDecision" data-tab="tabEventDecision">Ask a Question</button>
   <button class="tab-button" id="tabBtnCharts" data-tab="tabCharts">Charts</button>
+  <button class="tab-button" id="tabBtnDasha" data-tab="tabDasha">Dasha</button>
+  <button class="tab-button" id="tabBtnPanchangDailyAlmanac" data-tab="tabPanchangDailyAlmanac">Panchang / Daily Almanac</button>
+  <button class="tab-button" id="tabBtnMuhurtaElectional" data-tab="tabMuhurtaElectional">Muhurta / Electional Timing</button>
+  <button class="tab-button" id="tabBtnReports" data-tab="tabReports">Reports</button>
+  <details class="nav-group nav-research">
+  <summary>Research</summary>
+  <details class="nav-group">
+  <summary>Charts and strength (8)</summary>
   <button class="tab-button" id="tabBtnAshtakvarga" data-tab="tabAshtakvarga">Ashtakvarga</button>
   <button class="tab-button" id="tabBtnDivisional" data-tab="tabDivisional">Divisional Charts</button>
   <button class="tab-button" id="tabBtnStrength" data-tab="tabStrength">Friendship &amp; Strength</button>
-  <button class="tab-button" id="tabBtnInterpretations" data-tab="tabInterpretations">Interpretations</button>
-  <button class="tab-button" id="tabBtnInterpretations2" data-tab="tabInterpretations2">Interpretation-2</button>
-  <button class="tab-button" id="tabBtnBhinnashtakavarga" data-tab="tabBhinnashtakavarga">Bhinnashtakavarga</button>
-  <button class="tab-button" id="tabBtnMatching" data-tab="tabMatching">Kundali Matching</button>
-  <button class="tab-button" id="tabBtnYogas" data-tab="tabYogas">Yogas</button>
-  <button class="tab-button" id="tabBtnDasha" data-tab="tabDasha">Dasha</button>
-  <button class="tab-button" id="tabBtnSadeSati" data-tab="tabSadeSati">Sade Sati</button>
-  <button class="tab-button" id="tabBtnMangalDosha2" data-tab="tabMangalDosha2">Mangal Dosha</button>
   <button class="tab-button" id="tabBtnShadbala" data-tab="tabShadbala">Shadbala</button>
-  <button class="tab-button" id="tabBtnAshtakvargaPredictions" data-tab="tabAshtakvargaPredictions">Ashtakvarga Predictions</button>
+  <button class="tab-button" id="tabBtnBhinnashtakavarga" data-tab="tabBhinnashtakavarga">Bhinnashtakavarga</button>
   <button class="tab-button" id="tabBtnKakshya" data-tab="tabKakshya">Kakshya Analysis</button>
   <button class="tab-button" id="tabBtnKakshyaTimeline" data-tab="tabKakshyaTimeline">Kakshya Life-Area Timeline</button>
+  <button class="tab-button" id="tabBtnSudarshana" data-tab="tabSudarshana">Sudarshana Chakra</button>
+  </details>
+  <details class="nav-group">
+  <summary>Interpretations (10)</summary>
+  <button class="tab-button" id="tabBtnInterpretations" data-tab="tabInterpretations">Interpretations</button>
+  <button class="tab-button" id="tabBtnInterpretations2" data-tab="tabInterpretations2">Interpretation-2</button>
+  <button class="tab-button" id="tabBtnAshtakvargaPredictions" data-tab="tabAshtakvargaPredictions">Ashtakvarga Predictions</button>
+  <button class="tab-button" id="tabBtnNakshatraInterp" data-tab="tabNakshatraInterp">Nakshatra Interpretations</button>
+  <button class="tab-button" id="tabBtnParashariAnalysis" data-tab="tabParashariAnalysis">Parashari Analysis</button>
+  <button class="tab-button" id="tabBtnYogas" data-tab="tabYogas">Yogas</button>
+  <button class="tab-button" id="tabBtnSadeSati" data-tab="tabSadeSati">Sade Sati</button>
+  <button class="tab-button" id="tabBtnMangalDosha2" data-tab="tabMangalDosha2">Mangal Dosha</button>
+  <button class="tab-button" id="tabBtnDashaLifePhase" data-tab="tabDashaLifePhase">Dasha Life Phase Analysis</button>
+  <button class="tab-button" id="tabBtnKnowledgeBase" data-tab="tabKnowledgeBase">Knowledge Base</button>
+  </details>
+  <details class="nav-group">
+  <summary>Matching and remedies (4)</summary>
+  <button class="tab-button" id="tabBtnMatching" data-tab="tabMatching">Kundali Matching</button>
   <button class="tab-button" id="tabBtnRemedies" data-tab="tabRemedies">Remedies_1</button>
   <button class="tab-button" id="tabBtnRemedies2" data-tab="tabRemedies2">Remedies_2</button>
   <button class="tab-button" id="tabBtnRemediesCompare" data-tab="tabRemediesCompare">Remedies_Compare</button>
-  <button class="tab-button" id="tabBtnKnowledgeBase" data-tab="tabKnowledgeBase">Knowledge Base</button>
-  <button class="tab-button" id="tabBtnNakshatraInterp" data-tab="tabNakshatraInterp">Nakshatra Interpretations</button>
-  <button class="tab-button" id="tabBtnSudarshana" data-tab="tabSudarshana">Sudarshana Chakra</button>
+  </details>
+  <details class="nav-group">
+  <summary>Older event timing (32)</summary>
   <button class="tab-button" id="tabBtnMarriageTiming" data-tab="tabMarriageTiming">Marriage Timing</button>
-  <button class="tab-button" id="tabBtnParashariAnalysis" data-tab="tabParashariAnalysis">Parashari Analysis</button>
   <button class="tab-button" id="tabBtnRelocation" data-tab="tabRelocation">Relocation</button>
   <button class="tab-button" id="tabBtnPromotionTiming" data-tab="tabPromotionTiming">Promotion Timing</button>
   <button class="tab-button" id="tabBtnJobChangeTiming" data-tab="tabJobChangeTiming">Job Change Timing</button>
@@ -391,12 +423,10 @@
   <button class="tab-button" id="tabBtnRelationshipPartnershipTiming" data-tab="tabRelationshipPartnershipTiming">Relationship / Partnership Start Timing &amp; Love Timeline</button>
   <button class="tab-button" id="tabBtnWealthProtectionTiming" data-tab="tabWealthProtectionTiming">Wealth Protection &amp; Asset Consolidation Timing</button>
   <button class="tab-button" id="tabBtnYogaActivationTiming" data-tab="tabYogaActivationTiming">Yoga Activation Timing</button>
-  <button class="tab-button" id="tabBtnDashaLifePhase" data-tab="tabDashaLifePhase">Dasha Life Phase Analysis</button>
-  <button class="tab-button" id="tabBtnPanchangDailyAlmanac" data-tab="tabPanchangDailyAlmanac">Panchang / Daily Almanac</button>
   <button class="tab-button" id="tabBtnLifeTimeline" data-tab="tabLifeTimeline">Important Event Sequence / Life Timeline</button>
   <button class="tab-button" id="tabBtnMajorLifeTransition" data-tab="tabMajorLifeTransition">Major Life Transition / Phase Change Timing</button>
-  <button class="tab-button" id="tabBtnMuhurtaElectional" data-tab="tabMuhurtaElectional">Muhurta / Electional Timing</button>
-  <button class="tab-button" id="tabBtnReports" data-tab="tabReports">Reports</button>
+  </details>
+  </details>
   </div>
 </nav>
 
@@ -1051,7 +1081,7 @@
 
 <!-- Built from js/scripts.json by "npm run bundle". To add a script, edit that list and rebuild. -->
 <script defer src="bundle/login.js?v=03f643f95245"></script>
-<script defer src="bundle/app.js?v=7f47bb696bd7"></script>
+<script defer src="bundle/app.js?v=3cbd821f6d43"></script>
 <script type="module" src="js/swissephBridge.js"></script>
 <link rel="prefetch" id="pdfTools" as="script" href="bundle/pdf.js?v=2bad727f0b27">
 </body>

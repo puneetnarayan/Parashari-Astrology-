@@ -145,6 +145,10 @@ The verdict is calculated once. Only the wording changes, and mellow wording mus
 | 5 | Back-testing with real cases; tune or remove rules | Measured hit rate against chance shown per event |
 | 6 | Fold the ~30 event tabs into one "Ask a question" screen; keep old tabs under Research | One question gives one answer |
 
+Phase 6 progress: step 1 is built (question list, one-page answers, all answers at a glance, Research menu) and uses the
+8 questions of phases 2 and 3. Next are step 2 (10 more questions, each with its own rules) and step 3 (one-answer PDF).
+Phase 5 is waiting for real cases, so answers say "Not yet tested".
+
 ## 8. Before real clients use it
 
 - **Privacy.** The saved-natives table is open to anyone holding the public key. That was accepted for birth data;

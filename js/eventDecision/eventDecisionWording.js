@@ -19,6 +19,16 @@
   const CLIENT_NOTE = { court: 'Please decide with your lawyer.', loss: 'Please take financial advice before large decisions.', child: 'This is not a medical assessment. Please keep following medical advice.',
     illness: 'Please keep following your doctor\'s treatment.', operation: 'Your doctor\'s advice comes first. Please do not delay an operation the doctor calls urgent.' };
 
+  // What to do about a life event. Problem questions bring their own advice.
+  const PLAN = { marriage: 'Put the main effort into meeting and settling a match in', property: 'Plan the purchase for', child: 'The best time to plan for a child is' };
+  function eventAdvice(r, all) {
+    if (r.kind === 'problem' || r.code === 'na') return [];
+    if (!['yes', 'delayed'].includes(r.code) || !r.windows[0]) return all ? ['Make other plans without depending on this.'] : [];
+    const out = [`${PLAN[r.eventId]} ${span(r.windows[0])}.`];
+    if (all && r.worst && r.eventId !== 'child') out.push(`Avoid fixing it between ${span(r.worst).replace(' to ', ' and ')}.`);
+    return out;
+  }
+
   // --- Full truth ---
   function full(r, st) {
     const lines = [], first = r.windows[0], op = r.eventId === 'operation';
@@ -36,10 +46,10 @@
       if (r.worst) lines.push(line(`Least favourable: ${span(r.worst)} (${r.worst.mahadasha} / ${r.worst.antardasha}).`));
     }
     if (r.later) lines.push(line(`Looking further ahead, the first supporting period is ${span(r.later)}.`));
-    if (st) lines.push(st.stable ? line(`Birth time: the answer holds if the time is off by ${st.minutes} minutes.`) : line(`Birth time matters here. ${st.changes.join(' ')}`, true));
+    if (st) lines.push(Object.assign(st.stable ? line(`Birth time: the answer holds if the time is off by ${st.minutes} minutes.`) : line(`Birth time matters here. ${st.changes.join(' ')}`, true), { birthTime: true }));
     const good = r.windows.map(w => ({ startDate: w.startDate, endDate: w.endDate, label: w.grade, tone: w.grade === 'Strong' ? 'good' : 'neutral' }));
     const bad = (r.difficult || []).map(w => ({ startDate: w.startDate, endDate: w.endDate, label: `Difficult (${w.grade.toLowerCase()})`, tone: 'bad' }));
-    return { label: r.label, headline: r.headline, lines, periods: good.concat(bad), advice: (r.advice || []).slice(), note: FULL_NOTE[r.eventId] || '' };
+    return { label: r.label, headline: r.headline, lines, periods: good.concat(bad), advice: (r.advice || []).concat(eventAdvice(r, true)), note: FULL_NOTE[r.eventId] || '' };
   }
 
   // --- Mellowed ---
@@ -85,7 +95,8 @@
       if (r.eventId === 'court' && r.code !== 'lose' && first) advice.push('Press for a decision in the supportive periods.');
       if (r.eventId === 'loss' && r.code !== 'lossLow') advice.push('Avoid lending, guarantees and speculation in the periods that need care.');
       if (r.eventId === 'illness' && r.difficult.length) advice.push('Keep closer medical follow-up in the periods that need care.');
-    } else if (first && r.code !== 'unlikely') lines.push(line(`Most supportive period: ${span(first)}`, true));
+    } else advice.push(...eventAdvice(r, false));
+    if (r.kind !== 'problem' && first && r.code !== 'unlikely') lines.push(line(`Most supportive period: ${span(first)}`, true));
     if (r.later) lines.push(line(`Looking further ahead, the first supportive period is ${span(r.later)}.`));
     if (st && !st.stable) lines.push(line('A few minutes\' difference in birth time could change this answer. Please confirm the exact time.'));
     if (op && (r.betterDays || []).length) advice.push(`More supportive days, if the doctor agrees: ${r.betterDays.map(d => fmt(d.date)).join(', ')}.`);

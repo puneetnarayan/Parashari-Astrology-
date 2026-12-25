@@ -29,6 +29,7 @@ function initTabs() {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(btn.dataset.tab).classList.add('active');
+      for (let d = btn.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; // show it in the Research menu
       // Every tab renders straight from state, so switching tabs always
       // reflects the latest generated chart without recomputation.
       if (btn.dataset.tab === 'tabCharts') renderCharts();
@@ -98,11 +99,16 @@ function initSidebarToggle() {
   const sidebar = document.getElementById('appSidebar');
   const btn = document.getElementById('sidebarToggleBtn');
   if (!sidebar || !btn) return;
-  btn.addEventListener('click', () => {
-    const collapsed = sidebar.classList.toggle('collapsed');
+  const set = collapsed => {
+    sidebar.classList.toggle('collapsed', collapsed);
     btn.setAttribute('aria-expanded', String(!collapsed));
     btn.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
-  });
+  };
+  btn.addEventListener('click', () => set(!sidebar.classList.contains('collapsed')));
+  // On a phone the menu covers the page, so it starts closed and closes after a choice.
+  const phone = () => window.matchMedia('(max-width: 700px)').matches;
+  document.getElementById('tabStrip').addEventListener('click', e => { if (phone() && e.target.closest('.tab-button')) set(true); });
+  if (phone()) set(true);
 }
 
 function initEngineStatusBadge() {
@@ -2381,8 +2387,9 @@ function snLoadRecord(index) {
   if (mode === 'iana') document.getElementById('ianaZone').value = record.UTCOffset || '';
   else document.getElementById('utcOffset').value = record.UTCOffset || '';
 
-  document.getElementById('tabBtnMain').click(); // switch to the main chart tab
+  document.getElementById('tabBtnMain').click(); // shows the error there if the chart fails
   generateChart();
+  if (state.chart) window.EventDecisionUI.open();
 }
 
 function snDeleteRecord(index) {
@@ -3667,6 +3674,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('generateChartBtn').addEventListener('click', async () => {
     if (!window.SWISSEPH_READY && window.SWISSEPH_INIT_PROMISE) { document.getElementById('statusMsg').textContent = 'Loading calculation engine…'; await window.SWISSEPH_INIT_PROMISE; }
     generateChart();
+    if (state.chart) window.EventDecisionUI.open();
   });
   document.getElementById('resetBtn').addEventListener('click', resetForm);
   document.getElementById('chartLayout').addEventListener('change', renderCharts);
@@ -3713,5 +3721,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // instead of leaving the fallback-computed chart in place indefinitely.
   document.addEventListener('swisseph-ready', () => {
     if (state.chart) generateChart();
+    if (document.getElementById('tabEventDecision').classList.contains('active')) window.EventDecisionUI.render();
   });
 });
